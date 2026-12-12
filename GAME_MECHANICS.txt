@@ -1,0 +1,1122 @@
+CHAOS GATE: GAME MECHANICS GUIDE
+================================
+One file that pulls together the user's private source texts (kept
+outside this repo):
+  Game Manual/       Game-Elements.txt, UI-Combat.txt, UI-Menus.txt, Scenario-Builder.txt
+  GameFAQsWalkthrough/  combat.txt, The Space Marines.txt, weapons.txt,
+                        psyker powers.txt, enemies.txt, vehicles.txt, missions.txt
+
+Written 2026-12-12 as a planning reference for building the game client.
+PRIVATE: derived from the manual and a fan walkthrough. Don't publish it.
+
+The text is rewritten and reorganised by topic, not copied. Flavour text
+is left out; numbers and rules are kept.
+
+HOW TO READ THE SOURCE TAGS
+  [M]    the game manual (Game Manual/ files)
+  [F]    the fan walkthrough (GameFAQsWalkthrough/ files): what a player
+         saw in play, often with exact numbers from the in-game encyclopedia
+  [CODE] already decoded from the game's program or data files, recorded
+         in DESIGN.md / FINDINGS.md. Added only where it settles a point
+         the two sources disagree on, or fills an obvious gap.
+  (!)    the sources disagree. The conflict is spelled out.
+
+Which source wins when they disagree: CODE/data > [F] > [M]. The manual
+was written before the game's final balancing; the walkthrough author
+played the shipped game.
+
+Chris's own notes in the manual files: the old UI and the old Scenario
+Builder are described for context only. The rebuild will change both.
+Section 17 (UI) and section 16 (scenario builder) keep that in mind.
+
+
+CONTENTS
+  1  The game at a glance
+  2  The battlefield and moving
+  3  Turns and action points
+  4  Character stats
+  5  Shooting
+  6  Taking damage (characters)
+  7  Hand-to-hand combat
+  8  Grenades, missiles, bombs and special effects
+  9  Fire, smoke, radiation
+  10 Morale (break tests)
+  11 Psychic powers
+  12 Vehicles
+  13 Weapon tables
+  14 Equipment and inventory
+  15 Units: Ultramarines and Chaos
+  16 Campaign, experience, ranks, honours
+  17 Missions, triggers, reactors (scenario rules)
+  18 Random scenario generator
+  19 Enemy AI
+  20 Original UI (reference only)
+  21 Multiplayer (postponed)
+  22 Conflicts and open questions
+
+
+=====================================================================
+1  THE GAME AT A GLANCE
+=====================================================================
+
+- Turn-based squad tactics on a 3D grid. Closer to X-COM than to the
+  tabletop rules, with RPG-style levelling of each marine. [F]
+- The player commands a depleted Ultramarines company against the Word
+  Bearers Chaos Space Marines, Chaos cultists and daemons, led by Chaos
+  Lord Zymran. [M][F]
+- Game modes [M]:
+  - Campaign: a fixed story of missions, with optional side missions
+    ("targets of opportunity") between them.
+  - Single scenario: replay a finished campaign mission, a custom
+    mission, or a saved random mission. Player side is always
+    Ultramarines.
+  - Random scenario: the generator builds a map and a force (section 18).
+- Difficulty: Space Marine (easy), Veteran (normal, what the missions
+  were designed for), Hero (hard), Mighty Hero (very hard). Difficulty
+  changes the chance of enemy reinforcements, enemy skill level and how
+  smart the enemy plays. Mighty Hero = Hero, plus a single save slot that
+  is overwritten automatically when a character dies, a turn ends or the
+  player quits. [M]
+- Saving: the game autosaves at the start of the player's turn. [M]
+- Victory: all mission objectives done. Defeat: every player character
+  dead. There are no turn limits in the campaign; as long as one marine
+  lives the mission can still be won. (Custom missions can set a turn
+  limit, section 17.) [M]
+- After the objectives are met, the player can stay on the map to pick
+  up items, then end the mission when ready. [F]
+
+
+=====================================================================
+2  THE BATTLEFIELD AND MOVING
+=====================================================================
+
+MAP
+- A grid of square cells, 7 height levels. A full-size (100%) map is
+  130 x 100 cells. [M] Recommended custom map size 40-60%. [M]
+- 8 facing/move directions. [CODE]
+- Distance between two cells = the largest of the x, y and height
+  differences (a diagonal step counts as 1). [CODE]
+- Terrain is built from tiles (floors, slopes, cliffs) and objects
+  (walls, doors, windows, trees, crates, rubble). Objects that don't
+  block movement or sight have little game effect. [M]
+- Walls and objects can be damaged and destroyed by weapons (section 8).
+
+MOVEMENT COSTS (AP)  [M][F]; data values from [CODE]
+  Walk, per cell ..................... 3   (FAQ says "1 hex per AP";
+                                            manual/data say 3, see 22)
+  Run, per cell ...................... 2   (cheaper, but -30 to hit
+                                            this turn, see 5)
+  Turn, per facing step .............. 1
+  Crouch / stand up .................. 2 each
+  Open door .......................... 2
+  Board or leave a vehicle ........... 10
+
+  (!) The FAQ says running gives 2 cells per AP and "about -40%" to hit.
+  The program's numbers are walk 3 / run 2 per cell and -30 to hit,
+  confirmed in game by Chris. Use the program numbers.
+
+- Standing up again is needed before walking or running. Crouching makes
+  a unit harder to hit behind cover. [F]
+- Terminators can't run or crouch (bulky armour). [F]
+- Moving a unit that is on overwatch cancels overwatch. [M]
+
+GROUP MOVES [M]
+- Rally mode: every selected unit heads for the same cell.
+- Formation mode: selected units move as a group and try to end in the
+  same shape they started in, as terrain and AP allow.
+
+POINT SAVING (option) [M]
+- A moving unit stops early so it keeps enough AP for one shot.
+
+JUMP PACKS (Assault marines only)
+- A jump costs 10 AP and lands anywhere in range and in line of sight.
+  The marine turns to face the jump direction. [M][F]
+- Fuel: 120 per mission, 1 fuel per cell flown. One jump can cover at
+  most 24 cells. [M][CODE]
+- Several jumps per turn are allowed while AP and fuel last. [F]
+- (!) The FAQ says one jump can go up to 120 cells. The manual and data
+  say 24 per jump, 120 total. Use 24 / 120.
+
+VEHICLE MOVEMENT [F]
+- Most vehicles are too bulky for narrow gaps and can't cross ground
+  that isn't level.
+
+
+=====================================================================
+3  TURNS AND ACTION POINTS
+=====================================================================
+
+- Sides take turns. In its turn each unit spends action points (AP) on
+  any mix of actions. [M][F]
+- AP refill to the unit's maximum at the start of its side's turn. Then:
+  burning units lose 12 AP, broken units lose 18 AP. [CODE]
+- Unused AP are lost, except through overwatch.
+
+OVERWATCH [M][F]
+- Costs nothing to set. The unit keeps its remaining AP and spends them
+  shooting at enemies that appear during the enemy's turn.
+- Shown as an eye symbol on the unit's marker.
+- Among units on overwatch, Initiative decides who fires first. [F]
+- The program has a minimum overwatch hit chance of 35. [CODE]
+
+AP COSTS OF ACTIONS
+  Action                    Manual  Data/code  Notes
+  Fire a weapon             weapon  weapon     each weapon has its own AP (13)
+  Aimed shot                -       x2         +10 to hit [CODE]
+  Hand-to-hand round        -       10         [CODE]
+  Throw an item             10      10
+  Throw a grenade (primed)  15      15
+  Drop an item              4       4
+  Pick up an item           4       4
+  Place a melta bomb        20      ?          (!) not in the data file
+  Use a medi-pack           20      10         (!) data wins: 10
+  Use the scanner           30      15         (!) data wins: 15
+  Clear a jammed weapon     25      15         (!) data wins: 15
+  Use a key                 10      10
+  Cast a psychic power      20      20
+  Jump (jump pack)          10      10
+  Board / leave vehicle     10      10
+  Reload                    by weapon type
+  Apothecary heal           as needed (number shown on the button)
+  Techmarine manipulate     as needed (number shown on the button)
+  Overwatch / rally / formation  0
+
+
+=====================================================================
+4  CHARACTER STATS
+=====================================================================
+
+Every character has these stats [M][F]:
+
+  Action Points (AP)  Actions per turn.
+  Health              Damage it can take; 0 = dead. Fully restored
+                      before each mission. In combat, only medi-packs
+                      and the Apothecary restore it.
+  Armour              Armour points. Worn down by hits; can't be
+                      repaired during a mission. Power armour starts at
+                      40, Terminator armour at 110.
+  Ballistic Skill (BS)  Base percent chance to hit with a ranged weapon.
+  Weapon Skill (WS)   Percent chance to hit in hand-to-hand.
+  Strength (S)        How far it can throw (range = S / 4 cells [CODE]).
+                      In melee, used for damage if higher than the
+                      weapon's strength.
+  Toughness (T)       Resists damage (section 6).
+  Initiative (I)      Who strikes first in hand-to-hand; also who fires
+                      first among overwatch units.
+  Attacks (A)         Strikes per round of hand-to-hand.
+  Leadership (Ld)     Break tests (section 10).
+
+Also tracked per marine: missions, kills, experience, psychic powers
+(Librarians), honour badges.
+
+WEAPON MODIFIERS
+- Carried weapons can add to stats: swords +10 Initiative, Conciliator
+  Power Sword +30 I, Righteous Fury Power Sword +2 Attacks, Reaper Power
+  Axe +20 AP (the manual only says "faster"), a pistol or Lightning
+  Claws/mechanical arm as a second hand weapon +1 Attack. [F][M]
+- The program adds both carried weapons' modifiers to every stat. [CODE]
+
+STAT RANGES
+- New characters roll each stat evenly between a minimum and a maximum
+  for their type and level. [CODE]
+- Examples [CODE, from RandChar.dat]:
+    Space Marine L1: WS/BS 54-70, Health 50-60, AP 34-45
+    Space Marine L4: WS/BS 99-124, Health 81-90, AP 51-60
+    Captain L1: WS/BS 115-124, Health 100-120, AP 55-60
+    Chaos Marine: same as Space Marine
+    Chaos Cultist L1: WS/BS 22-42, Health 25-40, AP 32-40
+    Bloodthirster: WS/BS 150-170, Health 140-180, AP 50-75
+    Flesh Hound: WS 70-100, BS 1, Health 60-100, AP 90-110
+- What a player sees in practice [F]: good starting marine AP 40+,
+  Health 43+, BS/WS 60s, S/T 40s, I 40+, Ld 80s. Good Mighty Hero AP 56+
+  (max about 60), Health 80s+ (can pass 100), BS/WS 100+ (max ~120+),
+  S 55+ (max 60), T 53+ (max 60), I 70+ (max 80), Ld 90s (max 100+).
+
+RANK EFFECTS
+- Stats rise when a marine is promoted (re-rolled in the higher level's
+  range [CODE]). Hero gives +1 Attack, Mighty Hero another +1. [F]
+- A marine in Terminator armour does not gain stats when promoted. [F]
+- Apothecaries rarely gain AP when promoted. [F]
+- Squad sergeants have no better stats than the others. [F]
+
+
+=====================================================================
+5  SHOOTING
+=====================================================================
+
+THE TARGET CURSOR [F]
+- Shows hit chance, a "wound" value (how likely a hit hurts; rises as
+  the target's armour wears down), AP cost and distance.
+- Crossed-out icons warn: shield = something in the way of the target;
+  eye = no line of sight; scanner waves = out of range.
+
+HIT CHANCE  [CODE, confirmed in game by Chris]
+  1. Out of range = 0%. Thrown items: range = Strength / 4.
+  2. Start with BS + both carried weapons' to-hit bonuses + the weapon's
+     range bonus (short-range bonus within its short range, else its
+     long-range bonus). Thrown items get no range bonus.
+  3. Point blank (distance 5 or less): +50.
+  4. Target crouching: -10 (probably).
+  5. Shooter ran this turn: -30.
+  6. Aimed shot: +10, double AP.
+  7. Clamp to 0-100 and roll.
+  The manual adds that range, weapon type, cover and smoke all modify
+  the chance. [M] The FAQ says aiming can sometimes multiply the
+  chance by up to ~5 [F]: this is the point-blank or range bonus
+  showing, not the aim bonus itself.
+
+COVER [CODE]
+- The cursor estimates cover by tracing 4 lines (feet to head) and
+  scaling the shown chance by how many get through (crouched targets:
+  2 lines).
+- The real shot ignores that estimate: the bullet actually flies along
+  a path and can hit whatever is in the way (plants, walls, other
+  units). Strong shots can punch through and still hit.
+
+MISSES [CODE]
+- A miss still flies on, landing up to about one cell off (within the
+  target's own cell at point blank). It can hit someone else.
+
+SUSTAINED FIRE [F][M]
+- Some weapons (plasma guns, heavy bolter, storm bolter, assault cannon,
+  autocannon) can keep firing after the first shot for a reduced AP
+  cost, at the same accuracy, while targets stay in the field of fire
+  (no turning). Costs in the weapon table (13).
+
+JAMMING [M][F][CODE]
+- Weapons can jam (about 1 shot in 200 [CODE]). The shot is lost; the
+  weapon must be cleared from the inventory screen (15 AP by the data).
+
+RELOADING [M]
+- Pick a clip in the inventory and reload. Empty clips are thrown away,
+  partial clips are kept. AP depends on weapon type.
+
+HEAVY WEAPONS [F]
+- No "move or fire" rule: heavy weapons can move and shoot in the same
+  turn.
+
+FIRING FROM VEHICLES [M]
+- Passengers in a Rhino can shoot out of its sides and rear.
+
+
+=====================================================================
+6  TAKING DAMAGE (CHARACTERS)
+=====================================================================
+
+Plain version [F]: Toughness may stop the hit outright. If not, armour
+may stop it. Armour wears down as it is hit, and high armour-penetration
+weapons wear it down faster or ignore it. What gets past both comes off
+Health.
+
+Exact steps [CODE]:
+  1. Weapon Strength S (the manual's "Armor Penetration" number) vs
+     target Toughness T: roll 0-59; below T - S + 30 = no harm.
+  2. Thunder Hammer & Storm Shield holder: half of hits skip the armour
+     step and do nothing.
+  3. Armour roll: armour "holds" if a roll is below current armour
+     points. The weapon's armour-damage dice come off the armour.
+  4. Armour failed: full character damage (the weapon's damage dice).
+     Armour held: only the overflow past 0 armour.
+  5. Health 0 or less = dead.
+
+- Weapon damage numbers are dice. The tables (13) show the maximum. [CODE]
+- Daemons (lesser daemons) don't suffer armour depletion; the
+  Bloodthirster does but has Terminator-grade armour. Horrors have no
+  armour at all. [F]
+
+HEALING [M]
+- Medi-pack: heals 25-45, only on the character carrying it.
+- Apothecary: must stand next to and face the wounded marine; AP cost
+  shown on the button; unlimited uses. [M][F]
+- Armour can't be restored during a mission.
+
+
+=====================================================================
+7  HAND-TO-HAND COMBAT
+=====================================================================
+
+[M][F], exact rules [CODE, partly confirmed in game]
+
+- Melee weapons have range 1 (the Bloodthirster's whip reaches 3). [F]
+- Initiative decides who strikes first. [M][F]
+- Each strike hits if a roll is at or below WS (no range, cover or aim
+  modifiers; the defender can't lower it). [CODE]
+- The attacker makes all its strikes (its Attacks value), then the
+  defender answers with all of its own. The defender always strikes
+  back, even at 0 AP. [CODE, confirmed in game]
+- Rounds can repeat until one side dies, breaks, or the attacker runs
+  out of AP. A round costs 10 AP (data). [F][CODE]
+- Damage then works as in section 6 with the melee weapon.
+  Strength replaces weapon strength if higher. [M]
+- Two weapons: a pistol plus a melee weapon (or Lightning Claws, or the
+  Techmarine's mechanical arm) gives +1 Attack. The extra strike uses
+  the melee weapon. [F]
+- Gang-up ("beat down"): 2-3 units in contact attack one enemy
+  together. 1st attacker normal, 2nd gets +1 attack, 3rd gets +2. [F]
+  The program allows up to 32 attackers on one defender. [CODE]
+- Being attacked in melee causes a break test (section 10).
+- Vehicles can't fight in melee and are open to strong melee weapons. [F]
+
+
+=====================================================================
+8  GRENADES, MISSILES, BOMBS AND SPECIAL EFFECTS
+=====================================================================
+
+THROWING [M]
+- Throw grenade: primes it, pick a cell, it explodes at once. 15 AP.
+- Throw item: throws without exploding (a grenade thrown this way is
+  just an item). 10 AP.
+- Throw range = Strength / 4. [CODE]
+
+MELTA BOMB [M][F]
+- Placed at the unit's feet, not thrown. Set a timer in half turns:
+  0 = explodes at once; 1 = end of your movement phase; 2 = end of the
+  enemy's; odd numbers end of your turns, even numbers end of theirs.
+- Hits like a meltagun with a blast.
+
+SPECIAL GRENADES AND MISSILES [M][F]
+- Blind: smoke cloud that blocks sight and jams sensors. Shows on the
+  scanner as white dots. Missile version covers more (radius 5).
+- Anti-plant: destroys all vegetation in the blast.
+- Rad grenade: leaves a lasting, invisible radiation field that hurts
+  anyone crossing it. Shows on the scanner as green dots.
+- Vortex grenade: destroys everything in its blast. Only one exists in
+  the campaign. [F]
+- Stasis grenade: freezes targets in time; they lose all AP but can't
+  be damaged (a vortex still removes them). [M][F]
+- Haywire grenade: knocks out vehicles, Dreadnoughts and Terminators'
+  systems. Player report: destroyed Dreadnoughts and Predators
+  outright, did not stop Chaos Terminators. [F]
+
+BREAKING WALLS AND OBJECTS [CODE]
+- Each wall/object has a strength 0-63. A blast or shot whose
+  penetration roll beats it destroys it (it may also damage neighbours).
+  Lower = damaged look. Equal = nothing.
+
+
+=====================================================================
+9  FIRE, SMOKE, RADIATION
+=====================================================================
+
+- Flame weapons (flamers, Hellfire power, Flamer daemons) can set
+  targets alight. [F]
+- [CODE] When flame touches a unit: 50% it takes a normal hit, and
+  separately 50% it catches fire (Flamer daemons never burn). Catching
+  fire costs 12 AP at once.
+- A burning unit can't be controlled; each turn it may take another
+  fire hit (2 in 3) or the fire may go out. It loses 12 AP per turn.
+  [CODE]
+- Being set on fire is the most common reason a marine panics. [F]
+- (!) Holocaust looks like fire but did not set anyone burning in the
+  FAQ author's game (maybe a bug). [F]
+
+
+=====================================================================
+10 MORALE (BREAK TESTS)
+=====================================================================
+
+[M][F], exact rules [CODE]
+
+- Leadership decides break tests. Squad mates within 5 cells of each
+  other all use the best Leadership among them. [M]
+- What causes a test [CODE]: a squad member dies; being attacked in
+  hand-to-hand; seeing a terrifying enemy (daemons cause fear, Greater
+  Daemons terror, radius 8). [CODE][F]
+- Test: roll 2d60; above the Leadership target = fail. First fail =
+  shaken, second = broken (cultists break at once). [CODE]
+- Broken units: can't be controlled, lose 18 AP each turn, simply stand
+  until they rally. Each turn they try to rally with the same test.
+  [CODE]
+- Daemons never test. [CODE]
+- Player view: marines rarely break; minor daemons almost never make
+  them run. Fire is the usual cause and ignores Leadership. [F]
+- The Purity Seal honour rewards 5 missions without failing a test. [M]
+
+
+=====================================================================
+11 PSYCHIC POWERS
+=====================================================================
+
+WHO
+- Ultramarine Librarians, Chaos Sorcerers, and the Greater Daemons
+  (Lord of Change) can use powers. [M]
+
+FORCE POINTS AND CASTING [M][F]
+- Each turn the psyker gets a random 1-6 force points. [F]
+- Each cast costs its force points plus 20 AP. Keep casting while both
+  last.
+- Some powers stay active and keep draining their force points each
+  turn until nullified (Nullify button) or the psyker dies. [M][F]
+- Casting can fail (nothing happens, presumably the cost is still
+  paid). Chance by psyker level vs power level [M]:
+
+                   Level 1 power  Level 2 power  Level 3 power
+    Psyker level 1      80%            60%            40%
+    Psyker level 2      90%            80%            60%
+    Psyker level 3     100%            90%            80%
+    Psyker level 4     100%           100%            90%
+
+- Targeted powers need the target in range and in view. Teleport-type
+  powers work by line of sight. [M][F]
+
+LEARNING [M]
+- One new power per Librarian level (so up to 4). Chosen on the psyker
+  power screen the first time the Librarian is configured and after a
+  debriefing where he levelled up.
+
+POWER DURATIONS in the data file [CODE]: instant / until nullified or
+recast / one turn / until nullified or psyker dies.
+
+LIBRARIAN POWERS
+(Range / Force points / Level from the manual; effects from both;
+ S/Dmg/VehPen = strength / max character damage / max vehicle pen.)
+
+  Power             Rng  FP Lv  Effect
+  Assail             24   1  1  Knocks one enemy back one cell. [F]
+  Scan               36   1  1  Shows all enemies within 36 until end of
+                                turn, through walls and levels.
+  The Gate           18   1  1  Opens a portal pair (click entry, click
+                                exit). Any number of units can walk
+                                through; they spend their own AP.
+  Teleportation      24   1  1  Moves the Librarian himself.
+  Psychic Shield      0   1  1  Some protection for the Librarian only.
+  Scourging          24   1  1  Bolt that never misses. S40 Dmg60
+                                VehPen19.
+  Purge Psyker       36   1  1  Duel of wills vs an enemy psyker: dies
+                                or unharmed. Often resisted.
+  Aura of Fire        0   1  1  Librarian only: much less likely to be
+                                hurt (armour still wears), and burns
+                                melee attackers.
+  Aura of Fortitude   9   1  1  Friends within 9 resist psychic attack
+                                (weak in practice). [F]
+  Hellfire           24   2  2  Pillar of fire, radius 2 at the base,
+                                1 up the column; sets targets alight.
+                                S60 Dmg90 VehPen20.
+  Displacement       18   2  2  Moves a friendly squad/character in a
+                                2-cell area instantly; no AP for them.
+  Machine Curse      24   2  2  Area 2: enemies can't shoot; vehicles
+                                and (per FAQ) Terminators can't move.
+  Quickening          6   2  2  Doubles Attacks (manual: also movement);
+                                FAQ: +25 AP.
+  Strength of Mind    6   2  2  Friends within 6 are protected from
+                                psychic powers (real protection, unlike
+                                Aura of Fortitude). [F]
+  Iron Arm            3   2  2  Manual: doubles S and T. FAQ: S x2 (max
+                                100), T +20.
+  The Salamander  up to 30 2 2  Spectral beast that burns a trail.
+  Destroy Daemon     24   2  2  Tries to banish a daemon outright;
+                                daemons can resist. [CODE] roll:
+                                attacker 2d60+10x(stat+1) vs daemon d60
+                                + bonus (Bloodthirster 100, Lord of
+                                Change 70, Hound/Flamer 20, others 10).
+                                Big failure can backlash.
+  Lightning Arc      24   3  3  Bolt to one target; jumps to the
+                                nearest unit (friend or foe) only if
+                                the target dies. S60 Dmg90 VehPen27.
+  Smite           (!)3/24 3  3  All-or-nothing psychic attack, area 2:
+                                victims who fail die, others unharmed.
+  Holocaust          12   3  3  Flamer-like hit on every living thing
+                                within 12, friends and the Librarian
+                                included.
+  Vortex          up to 18 3 3  A moving vortex (radius 2) destroys all
+                                it touches. Can go off early on an
+                                obstacle and catch your own men.
+  Storm of Wrath     12   3  3  Enemies within 12 must pass Leadership
+                                or can't move (can still shoot).
+
+CHAOS SORCERY (Chaos Sorcerers and Lord of Change)
+  Pink Fire of Tzeentch   6  1  1  Stream of fire. S60 Dmg60 VehPen24.
+  Bolt of Change         12  2  2  S120; a hit that gets through kills
+                                   outright. VehPen24.
+  Tzeentch's Fire Storm  24 (!)2/3 (!)2/3  Large fire field, radius 6.
+                                   S70 Dmg60, no effect on vehicles.
+                                   Doesn't set targets burning. The
+                                   manual's "draws Pink Horrors back" was
+                                   not seen in play. [F]
+- Chaos Sorcerers can also cast Hellfire, Lightning Arc, Assail,
+  Machine Curse and Scan. [F]
+
+
+=====================================================================
+12 VEHICLES
+=====================================================================
+
+GENERAL [M][F]
+- Vehicles have no Health. A hit either fails to get through the armour
+  or gets through and damages the part hit: from a disabled weapon up to
+  outright destruction. [F][CODE]
+- Vehicle armour does not wear down. Most small arms have very low
+  vehicle penetration and can't hurt heavy vehicles at all. [F]
+- Unlimited ammo; weapon AP costs differ from the infantry versions. [F]
+- No melee ability. Mediocre aim. [F]
+- AP: 60 for all vehicles except the Land Speeder (90). [F]
+- Up to 3 vehicles per mission; in the campaign only Captain Kruger
+  assigns them, and a lost vehicle may not be replaced. [M]
+
+THE RHINO (transport) [M]
+- Carries 10 power-armoured or 5 Terminator-armoured troops.
+- Board/leave from one of the 3 cells directly behind it; 10 AP.
+- Can be loaded before the mission: whole squads only; special
+  characters one by one.
+- Passengers shoot out of the sides and rear.
+- Only the Rhino is configurable; other vehicles are just picked.
+
+ARMOUR BY SIDE  [F] (front / left / right / rear)
+  Rhino (both sides)    Hull 20/18/18/18  Tracks 15 all  Turret 12 all
+  Predator (both)       Hull 20/18/18/18  Tracks 15 all  Turret 22 all
+  Land Speeder          Hull 10/12/12/12  Lower 8/7/7/7  no turret
+  Dreadnought (both)    Legs 19/17/17/17  Body 20/18/18/18
+                        Each arm 18/16/16/16
+  (The manual gives ranges that match: e.g. Rhino hull 18-20.)
+
+WEAPONS
+- Rhino: twin-linked bolters on a turret, same as a Combi-Bolter. [M][F]
+- Predator: Autocannon + turret bolter. Predator Autocannon: 20 AP,
+  range 72, blast 1, S70, Dmg80, VehPen26. [F]
+- Land Speeder: Heavy Flamer + Multi-Melta. [M]
+- Ultramarine Dreadnought: Assault Cannon + Missile Launcher (frag
+  missiles only). Firing either puts both into sustained fire (12 AP
+  instead of 30). [F]
+- Chaos Dreadnought: twin Heavy Bolters + Thunder Hammer. [M][F]
+
+HIT LOCATION AND DAMAGE  [CODE]
+- The side hit comes from the shot's direction vs the vehicle's facing.
+- A d6 picks the part (e.g. Rhino: 1 tracks, 2-5 hull, 6 turret;
+  Dreadnought: 1 legs, 2 left arm, 3 right arm, 4-6 body).
+- Penetration dice must beat that part's armour on that side.
+- Then a d6 on the part's damage chart: slowed, immobilised, gun
+  damaged/destroyed, stats halved (Dreadnought), or destroyed.
+  Full charts in DESIGN.md 5.3.
+
+PLAYER TIPS that reflect mechanics [F]
+- The quickest way to kill a Predator or Dreadnought is a Haywire
+  grenade (jump in, drop it).
+
+
+=====================================================================
+13 WEAPON TABLES
+=====================================================================
+
+Columns: AP = cost to fire (first shot); Sus = sustained-fire AP;
+Rng = max range; Bl = blast radius; S = strength (manual calls it
+"Armor Penetration"); Dmg = max character damage; VP = max vehicle
+armour penetration.
+AP and sustained costs from [F]. Other numbers from [F] (in-game
+encyclopedia); where the manual or the program differ, see the notes and
+section 22. CODE column notes the program's values where known.
+
+PISTOLS
+  Weapon                     AP Sus Rng Bl  S  Dmg  VP  Notes
+  Bolt Pistol                10  -  16  -  40   60  10  +20 short-range bonus [CODE]
+  Plasma Pistol              15  6  18  -  60   60  12
+  Hand Flamer                15  -   4  0  50   60  10  can set alight; manual S40, Bl1
+  Master Crafted Bolt Pistol 10  -  24  -  40   60  10
+  Nova Storm Plasma Pistol   15  6  18  -  60   60  12  manual range 21
+  Purifier Hand Flamer       15  -   6  0  60   70  10  manual rng8 S40 Dmg60
+  Laspistol (cultists)       15  -  16  -  30   60   9
+
+BASIC AND SPECIAL WEAPONS
+  Bolter                     10  -  24  -  40   60  10  short range 12 [CODE]
+  Master Crafted Bolter      10  -  36  -  40   60  10
+  Flamer                     15  -   8  1  50   60  10  manual S40, Bl2
+  Plasma Gun                 15  6  24  -  60   60  13  data S70; low ammo
+  Melta-Gun                  15  -  12  -  80  110  24  data VP20
+  Serpents Breath Flamer     15  -   8  1  60   70  10  manual rng16 S40 Dmg60
+  Star Thrower Plasma Gun    15  6  24  -  80   80  17
+
+HEAVY WEAPONS
+  Heavy Bolter               20  4  40  -  50  100  15
+  Missile Launcher           28  -  72  missile  -  -  - 5 missiles per clip
+  Multi-Melta                30  -  24  1  80  290  38  manual Dmg190, no blast
+  Lascannon                  30  -  60  -  90  170  26  data VP27
+  Heavy Plasma Gun, max      30  -  72  1 100  150  26  needs a full turn to
+  Heavy Plasma Gun, low      30  -  40  1  70   90  17  recharge after a max shot
+
+TERMINATOR WEAPONS
+  Storm Bolter               10  6  24  -  40   60  10  2 shots per fire; 100 rounds
+  Assault Cannon             15  5  32  -  80  150  24  20 shells per volley;
+                                                        2000 rounds
+  Heavy Flamer               15  -  12  2  60   60  11  manual S50
+
+MISSILES (fired from the Missile Launcher, 28 AP)
+  Krak                           -  0  80  150  24  manual Bl1, VP26
+  Frag                           -  1  40   60  10  manual Bl2
+  Melta                          -  1  80  110  26
+  Plasma                         -  1  50   60  11  manual Bl2
+  Blind                          -  5   -    -   -  manual Bl 2-5
+  Anti-Plant                     -  2   -    -   -  manual Bl 2-5
+
+GRENADES (15 AP)
+  Krak                           0  60  110  24
+  Frag                           1  30   60  10
+  Plasma                         1  50   60  11  manual Bl2
+  Rad                            2  55   60  11  manual S70, Bl 2-5
+  Blind                          1   -    -   -
+  Vortex                         1   destroys anything   manual Bl2
+  Stasis                         1   freezes            manual Bl2
+  Anti-Plant                     2   vegetation only     manual Bl 2-5
+  Haywire                        1   VP automatic        manual Bl2
+  Melta Bomb (placed)            1  80  110  34
+
+MELEE WEAPONS (all 10 AP, range 1)
+  Weapon                       S  Dmg  VP  Notes
+  Combat Knife                40   60  10
+  Chain Sword                 40   60  16  +10 I
+  Power Sword                 50   60  17  +10 I
+  Power Axe                   60   60  17  manual S50
+  Power Fist                  80   60  34
+  Force Axe (Librarian)       80   70  17  data VP36
+  Crozius Arcanium (Chaplain) 70   80  17  manual S50; data VP19
+  Vindicator Chain Sword      60   80  22  +10 I
+  Juggernaut Power Fist       70   80  17  manual S90 VP40
+  Reaper Power Axe            60   60  17  +20 AP; manual S50
+  Conciliator Power Sword     50   60  17  +30 I
+  Liberator Power Axe         70   80  27  data VP19
+  Righteous Fury Power Sword  50   60  17  +2 Attacks; manual S70
+  Chainfist (Terminator)     100   90  40
+  Lightning Claws (Term.)     80   80  34  +1 Attack, +10 I
+  Thunder Hammer & Storm     150  110 100  +10 I; shield blocks half of
+    Shield (Terminator)                    hits [CODE]; data VP62
+  Chain Axe (Chaos)           50   60  16
+
+CHAOS-ONLY WEAPONS
+  Combi-Bolter (Chaos Term.)  10 AP, rng24, S40 Dmg60 VP10, 2 shots, no
+                              sustained fire.
+  Combi-Melta                 15 AP; bolter mode as Combi-Bolter, melta
+                              mode rng12 S80 Dmg110 VP24.
+  Combi-Flamer                15 AP; bolter mode, or flamer mode rng8 Bl1
+                              S50 Dmg60 VP10.
+  Reaper Auto-Cannon          20 AP, Sus 4, rng40, S80 Dmg110 VP20.
+
+DAEMON ATTACKS (melee unless noted, 10 AP)
+  Bloodthirster Whip    reach 3  S80 Dmg70 VP24
+  Axe of Khorne                  S90 Dmg80 VP24
+  Hellblade (Bloodletter)        S60 Dmg60 VP24
+  Lord of Change Claws           S70 Dmg60 VP13
+  Flesh Hound Jaws               S50 Dmg60 VP11
+  Flamer (daemon), ranged 15 AP  rng8 Bl1 S50 Dmg60 VP10
+  Pink Horror attack             S40 Dmg60 VP10
+  Blue Horror attack             S30 Dmg60 VP9
+
+Who can carry what: see squad rules in section 15.
+Relic weapons (Serpents Breath, Star Thrower, Master Crafted, Nova
+Storm, Purifier, Vindicator, Juggernaut, Reaper, Conciliator,
+Liberator, Righteous Fury) are found during the campaign.
+
+
+=====================================================================
+14 EQUIPMENT AND INVENTORY
+=====================================================================
+
+CARRYING [M]
+- One ranged weapon and one melee weapon at a time.
+- Tactical and Devastator marines always have a combat knife as their
+  melee weapon.
+- A character never drops its only weapons.
+- 12 slots for spare clips, grenades, equipment and medi-packs, plus
+  the clip loaded in the gun.
+- Terminators carry no extra items at all.
+
+INVENTORY ACTIONS IN COMBAT [M]
+  Drop item ............. 4 AP
+  Throw item ............ 10 AP
+  Reload ................ by weapon
+  Clear jam ............. 15 AP (manual 25)
+  Throw grenade ......... 15 AP
+  Place melta bomb ...... 20 AP (manual)
+  Scanner ............... 15 AP (manual 30)
+  Medi-pack ............. 10 AP (manual 20)
+  Use key ............... 10 AP
+
+EQUIPMENT
+- Medi-pack: heals 25-45 Health, only the carrier. [M]
+- Scanner: range 30 cells. Shows all life, vehicles, blind smoke and
+  radiation, even ones the marines can't see; does not show height
+  level. Key: blue dots Ultramarines, blue squares their vehicles, red
+  dots Chaos troops, red squares Chaos vehicles, yellow dots daemons,
+  green dots radiation, white dots blind smoke. [M][F]
+- Keys: open specific locked doors; enemies carry them at mission
+  start. [M]
+
+FINDING ITEMS [M][F]
+- Weapons and equipment lie on maps loose, in crates, in piles and on
+  bodies. Any marine able to use an item can pick it up and use it.
+- Unused found items go into the armoury after the mission.
+- The armoury's starting stock is rolled per difficulty. [CODE]
+
+
+=====================================================================
+15 UNITS: ULTRAMARINES AND CHAOS
+=====================================================================
+
+ULTRAMARINE COMPANY [M][F]
+- 8 squads of 5: 1 Terminator, 5 Tactical, 1 Devastator, 1 Assault.
+  Up to 3 squads per mission, any mix. Some squads unlock only when
+  Captain Kruger allows it.
+- 10 special characters: 1 Captain, 1 Chaplain, 2 Apothecaries,
+  2 Techmarines, 4 Librarians. At most one of each type per mission;
+  in the campaign Kruger decides who is available.
+- Dead marines are never replaced. [F]
+- Squad members can be swapped between squads by drag and drop; only
+  marines with the Crux Terminatus can join the Terminator squad.
+  Special characters can't be moved. [M]
+
+SQUAD RULES (the game's, which differ from the manual's lore text) [M][F]
+- Tactical: 5 Bolters + combat knives. One marine may swap his Bolter
+  for one special weapon (Flamer, Plasma Gun, Melta) or one heavy weapon
+  (Missile Launcher, Multi-Melta, Heavy Plasma Gun, Heavy Bolter,
+  Lascannon). Carries any mix of items.
+- Devastator: Bolters + combat knives, one Heavy Bolter by default. Any
+  two may carry heavy weapons. No special weapons. Any mix of items.
+- Assault: Bolt Pistol + Chainsword each, all with jump packs. Any
+  member may change pistol (Hand Flamer, Plasma Pistol, ...) and melee
+  weapon (Power Sword, Power Axe, Power Fist, ...). Any mix of items.
+- Terminator: Storm Bolter + Power Fist each, Terminator armour (110).
+  One may take an Assault Cannon and one a Heavy Flamer (FAQ: at most
+  one of each). Any may swap the melee weapon for Power Sword, Chain
+  Fist, Power Fist, Lightning Claws, or Thunder Hammer & Storm Shield.
+  No extra items. Can't run or crouch.
+- Special characters' weapons can't be changed; their items can.
+- (!) Lore text in Game-Elements says Tactical/Devastator differ (e.g.
+  Devastator two heavy weapons, Assault "Bolt Pistol substitutes"); the
+  squad configuration rules above are what the game screen enforces.
+
+SPECIAL CHARACTERS [M][F]
+- Captain (Kruger): Plasma Pistol + Power Sword, power armour. Starts
+  as a Mighty Hero. Final mission only. [F]
+- Chaplain: Bolt Pistol + Crozius Arcanium. Starts as a Hero; arrives
+  in the second-last mission. No special ability. [F]
+- Librarian: Bolt Pistol + Force Axe, power armour. Psychic powers
+  (section 11).
+- Apothecary: Bolt Pistol + medical kit (no melee weapon; fights in
+  melee with the pistol). Heals adjacent, faced marines; unlimited.
+- Techmarine: Bolt Pistol + Power Axe + mechanical arm (+1 attack;
+  3 attacks at start, 5 as Mighty Hero). Manipulates equipment (control
+  panels, computers) when adjacent and facing it; some missions need
+  this. [M][F]
+
+CHAOS FORCES [M][F]
+- Chaos Cultist: weak human followers; laspistol, grenades. Poor armour,
+  accuracy and health. Dangerous only in numbers. Break on first failed
+  test. [CODE]
+- Word Bearers Chaos Space Marine: squads of 5, Bolters. Two per squad
+  may carry a Flamer, Meltagun, Plasma Gun or any heavy weapon. Power
+  armour; same stats as Space Marines. Ranks (by experience value):
+  Marine, Aspiring Champion, Mighty Champion, Exalted Champion (the
+  last only in custom scenarios). A stationary Chaos Marine can fire
+  4 Bolter shots.
+- Khorne Berzerker: Bolt Pistol + Chain Sword; may swap to Hand Flamer
+  or Plasma Pistol and Chain Axe, Power Axe or Power Fist. Prefers to
+  charge into melee; tougher than a regular Chaos Marine.
+- Chaos Terminator: Combi-Bolter + Power Fist; may swap to Combi-Flamer,
+  Combi-Melta or Reaper Autocannon, and Chain Fist, Power Axe or Chain
+  Axe. In play, Combi-Bolter most common and Power/Chain Axes more
+  common than Power Fists.
+- Chaos Sorcerer: Bolt Pistol + Chain Sword, power armour. Powers from
+  section 11. Ranks: Sorcerer, Champion, Master, Lord; higher ranks are
+  much tougher and fail casts less.
+- Chaos Chaplain: Bolt Pistol + Power Sword. Ranks Champion, Mighty
+  Champion, Exalted Champion, and Chaos Lord rank (side missions).
+- Chaos Lord (Zymran): Plasma Pistol + Power Sword. Stats of a standard
+  Chaos Lord. Killing him ends the final mission.
+- Vehicles: Chaos Rhino (custom scenarios only), Chaos Predator, Chaos
+  Dreadnought (section 12).
+
+DAEMONS [M][F]
+- Daemons never take break tests and (except the Bloodthirster) don't
+  suffer armour wear. Lesser daemons cause fear (radius 1), Greater
+  Daemons terror (radius 8). [CODE]
+- Bloodthirster (Greater Daemon of Khorne): axe + whip (reach 3, can
+  strike from outside your reach). Terminator-grade armour, high T.
+  The strongest daemon.
+- Bloodletter: Hellblade; strong in melee, good Health/T/armour.
+- Flesh Hound: fast (very high AP), durable, melee only, low
+  penetration so many attacks.
+- Lord of Change (Greater Daemon of Tzeentch): very durable, strong in
+  melee, casts Pink Fire, Bolt of Change, Fire Storm.
+- Flamer (of Tzeentch): agile, ranged flame attack that sets marines
+  alight; can't catch fire itself. Keeps closing to flame range.
+- Pink Horror: no armour, weak; when killed it splits into two Blue
+  Horrors. [M]
+- Blue Horror: weaker than a Pink Horror.
+
+
+=====================================================================
+16 CAMPAIGN, EXPERIENCE, RANKS, HONOURS
+=====================================================================
+
+CAMPAIGN FLOW [M]
+- Between missions the player is on the Cathedral Bridge: briefing,
+  squad selection, squad equipping, vehicle setup, options/save, then
+  enter combat.
+- Kruger gives orders and objectives in the briefing; he also decides
+  which squads, special characters and vehicles are available.
+- Targets of opportunity: optional side missions shown as planets.
+  Optional, give experience and weapons. The main mission is always the
+  rightmost; choosing it skips the rest.
+- Health is full again before each mission; dead marines stay dead.
+- Final mission (from missions.txt, partial): Chaos Terminators, Chaos
+  Marines and Berzerkers teleport in in waves as the marines advance;
+  Zymran and an Autocannon Terminator wait behind a door and come out
+  after enough enemies die. Killing Zymran wins. [F]
+
+EXPERIENCE AWARDS  [F], matching the data file [CODE]
+  Mission (going and surviving) ........ 25
+  Combat (engaging the enemy) .......... 125 (FAQ: only seemed to count
+                                          ranged attacks, maybe a bug)
+  Completing an objective .............. 50 (only the marine who did it)
+  Each ranged hit ...................... 10
+  Each melee hit ....................... 15
+  Each successful power ................ 30
+  Each successful tech/heal action ..... 30
+  Misses earn nothing.
+
+KILL EXPERIENCE [F]
+  Chaos Cultist 12 · Chaos Marine 75 · Aspiring Champion 90 ·
+  Mighty Champion 174 · Exalted Champion 273 · Chaos Sorcerer 156 ·
+  Sorcerer Champion 288 · Sorcerer Master 453 · Sorcerer Lord 603 ·
+  Chaplain Champion 159 · Chaplain Mighty Champion 252 ·
+  Chaplain Exalted Champion 375 · Chaos Lord 500 · Chaos Terminator 228 ·
+  Chaos Rhino 150 · Chaos Predator 270 · Chaos Dreadnought 600 ·
+  Pink Horror 105 · Blue Horror 53 · Flamer 240 · Lord of Change 840 ·
+  Khorne Berzerker 180 · Flesh Hound 228 · Bloodletter 210 ·
+  Bloodthirster 900
+  (!) The data file gives the Flesh Hound 342. [CODE]
+
+RANKS
+  Space Marine: Marine -> Veteran -> Hero -> Mighty Hero
+  Librarian:    Lexicanium (L1) -> Codicier (L2) -> Epistolary (L3)
+                -> Chief Librarian (L4)
+  Thresholds (data and FAQ): 0 / 500 / 1800 / 3500 XP.
+  (!) The manual says 0 / 1000 / 2300 / 3600. The data wins.
+- Only one promotion per mission, however much XP is earned. [F]
+- Hero +1 Attack, Mighty Hero +1 more. [F]
+
+HONOUR BADGES [M][F]
+- Crux Terminatus: a Veteran (or higher) with 5 kills in one mission
+  (FAQ: available after mission 3). Needed to join the Terminator squad.
+- Marksman's Honour: 10 hits in one mission.
+- Imperial Laurel: completing a mission objective.
+- Purity Seal: 5 missions without failing a break test.
+
+DEBRIEFING [M]
+- Per marine: total and mission XP, honours, kills, accuracy of ranged
+  and melee attacks, stats after promotion. Dead marines shown with a
+  skull.
+
+
+=====================================================================
+17 MISSIONS, TRIGGERS, REACTORS (SCENARIO RULES)
+=====================================================================
+
+These are game rules carried by maps, so the client must run them, even
+though the editor that makes them will change. [M]
+
+LIMITS
+- Both sides together: at most 9 squads and 12 vehicles on a map.
+- Up to 6 multiplayer start locations (multiplayer postponed).
+- Enemy characters can have alternate start locations, picked at
+  random each play.
+- Per character: AI type; level at easy / normal / hard; percent chance
+  to appear at each difficulty.
+
+MISSION SETUP
+- Title and briefing text.
+- Which squad types, special characters and vehicles the player may
+  bring.
+- Ending: which side's victory, optional turn limit, "secure area"
+  (kill all enemies). Objectives with instant victory/defeat override
+  these.
+
+MISSION OBJECTIVES
+- Attached to a cell, a character, an object (left/right/centre slot)
+  or an item. Each has an ID; "primary" ones must be done.
+- What completes it:
+    Cell: get to it.
+    Character: get next to (with radius) or kill.
+    Object: get to (radius), destroy, manipulate, pick up.
+    Item: pick up.
+- Settings: AP needed to complete, radius, which character must do it,
+  experience reward, "alt destroy" (if the right character dies, anyone
+  destroying the object still counts, with its own XP).
+- Result: instant victory, instant defeat, one of several objectives
+  met, show text and/or play a sound.
+
+TRIGGERS (detect events; each has an ID)
+- Button: a usable switch; optional single use.
+- Proximity: a unit within a radius; optional line of sight and single
+  use.
+- Turn: fires after N turns; single use or repeating.
+- Character: attached to a unit; fires on proximity (radius, LOS,
+  single use), death, or first time hit.
+- Minimum enemies: fires when Chaos numbers drop below Min; with a
+  reinforcement reactor, Max caps how many squads it generates;
+  repeatable unless single use.
+- Key: a key item that unlocks door-lock reactors; enemies carry all
+  keys at mission start.
+
+REACTORS (do things)
+- Door lock: on a door cell; can start locked.
+- Generic reinforcement: spawns one squad per activation (squad type,
+  level, AI), from a limited pool.
+- Information: shows text and/or plays a sound or speech.
+- Trap: an emitter with a direction and a weapon; can start on. (Exact
+  firing rules in DESIGN.md 5.8.)
+
+LINKS
+- Many triggers to one reactor, or one trigger to many reactors.
+- Two link kinds: "activate" (do it now, e.g. fire the trap) and
+  "enable" (switch it on so it can fire).
+
+OTHER MAP MARKERS
+- Building blackout: hides building interiors.
+- Ambient sound triggers: one global loop per map; global override
+  (replaces the global sound within a radius while visible, e.g.
+  indoors); local sound (radius, volume, optional distance falloff);
+  random sound (same, at random intervals between a min and max).
+
+DESIGN ADVICE FROM THE MANUAL (useful for map rules)
+- Offer at least three routes to any place; avoid funnels.
+- Buildings should have more than one entrance and a reason to enter.
+- Avoid tall walls and irregular hills on the hidden (back) side, where
+  players can't see.
+
+
+=====================================================================
+18 RANDOM SCENARIO GENERATOR
+=====================================================================
+
+[M]
+- Map: size (small/medium/large), hill height, hill width, hill
+  density, small-object density (trees, plants, rocks, rubble, crates,
+  barrels), large-object density (buildings, bunkers, ruins, industrial
+  structures). "Random all" rolls these. Option for vehicle-friendly
+  terrain. Option to scatter weapons, ammo and crates.
+- Terrain types: Swamp, Arctic, Lava, Forest, Industrial, Wasteland,
+  Jungle.
+- Mission types:
+    Secure Area: kill all enemies.
+    Assault: take a defended position.
+    Search and Destroy: find and destroy an object.
+    Head Hunter: find and kill one enemy character.
+    Resupply Raid: grab munitions and supplies.
+- Player force: number of squads, special characters, vehicles, and a
+  skill (experience) level.
+- Enemy difficulty 1-10:
+    Max enemy squads: 4,4,4,4,5,5,5,6,6,6 (levels 1-10).
+    Which enemy types appear per level (the table's columns were lost
+    in the text copy; levels below are a GUESS assuming each type covers
+    a run of consecutive levels, based on how many X marks each row has):
+      Chaos Cultist 1-3 · Word Bearers 1-10 · Khorne Berzerkers 3-10 ·
+      Chaos Terminators 5-10 · Chaos Chaplain 3-10 · Chaos Sorcerer
+      4-10 · Chaos Lord 5-10 · Bloodthirster 8-10 · Bloodletter 4-10 ·
+      Flesh Hound 5-10 · Lord of Change 8-10 · Flamer 5-10 ·
+      Pink Horror 4-10   **unverified**
+- The data file Random_AI.dat sets the AI role mix per Chaos squad type
+  and the map quadrants they start in. [CODE]
+
+
+=====================================================================
+19 ENEMY AI
+=====================================================================
+
+[CODE, from data files; not in the private texts]
+- Each Chaos unit gets a role: sniper, standing guard, patrolling guard,
+  spotter, scout, assault, reserve, flesh hound.
+- Each unit type ranks its options (shoot, melee, grenade, aimed shot,
+  seek cover, overwatch, cast, jump, ...).
+- Target priority weights: special character 12, vehicle 12,
+  Terminator 8, heavy weapon 8, marine 4, cultist 1.
+- Difficulty also changes enemy skill and how smart it plays. [M]
+Observed behaviour [F]: Chaos Marines fire several Bolter shots when
+stationary; Berzerkers charge; Flamers chase to flame range; sorcerers
+often throw grenades or shoot pistols; enemies throw lots of grenades
+in numbers; Chaos troops teleport in as reinforcements.
+
+
+=====================================================================
+20 ORIGINAL UI (REFERENCE ONLY)
+=====================================================================
+
+Chris: the old UI is context, not a spec. Kept short, as a checklist of
+what information and actions the player needs.
+
+- Selection: click one unit, Ctrl+click several, or drag a box.
+  Left-click moves or fires; right-click turns to face a point.
+  Hover shows help text and the hotkey.
+- Combat screen shows for the selected unit: name, AP, armour, health
+  (number and bar), a "more info" view with all stats, squad buttons,
+  next unit, next visible enemy (with a count), visible-enemy buttons,
+  ranged and melee weapon icons, rounds in clip.
+- Buttons: overwatch, rally/formation, board/disembark, end turn, jump
+  pack (with fuel), apothecary heal, techmarine manipulate (with AP
+  cost), invoke power (with force points), nullify power, options, map
+  (zoom x1/x2), mission objectives, inventory, encyclopedia.
+- View: 100% / 50% / 25% zoom; cut terrain level up/down or to 1-7
+  (to see inside buildings and underground); auto-cut to the selected
+  unit's level; grid; show paths (click once to show, twice to move).
+- Options: show paths, point saving, grid, auto-cut, movies,
+  animations, character and effect animation speed, music, voices,
+  volumes, resolution, hotkeys.
+- Encyclopedia: characters, weapons, vehicles, powers.
+- Main menu: new game (campaign / single / random), load, multiplayer,
+  options, quit.
+- Squad screens: choose squads and special characters (stats, portrait,
+  name editing, psyker powers, honours); configure squads (stats,
+  loaded clip + 12 slots, armoury tabs: weapons, equipment, grenades,
+  powers; greyed-out items break squad rules); vehicle configuration
+  (pick vehicles where allowed; load Rhino).
+- Post-mission: victory/defeat, debriefing.
+
+
+=====================================================================
+21 MULTIPLAYER (POSTPONED)
+=====================================================================
+
+Postponed (DESIGN.md 6.2): not to be built now. Recorded only so
+nothing in the source texts is lost.
+- Up to 4 players, each Ultramarines or Chaos; last side with units
+  wins. Host picks map (or random map) and allows/forbids squad types,
+  special characters, vehicles and weapons.
+- Per player: 2 players = 3 squads, 5 special characters, 3 vehicles;
+  3-4 players = 2 squads, 3 special characters, 2 vehicles.
+- Per-type caps (e.g. 1 Terminator squad, 3 Tactical, 2 Assault, 2
+  Devastator; 3 Word Bearers, 2 Berzerkers, 3 Cultist squads; one of
+  each special character and daemon; 2 of each vehicle).
+- Librarians choose 4 powers at once in multiplayer.
+
+
+=====================================================================
+22 CONFLICTS AND OPEN QUESTIONS
+=====================================================================
+
+Settled by the program (use these):
+- Walk 3 AP/cell, run 2 AP/cell, running -30 to hit. (FAQ: 1 AP/cell,
+  -40%.)
+- Medi-pack 10, scanner 15, unjam 15 AP. (Manual: 20, 30, 25.)
+- Ranks at 500 / 1800 / 3500 XP. (Manual: 1000 / 2300 / 3600.)
+- Weapon numbers: where the manual and the FAQ/encyclopedia differ, the
+  FAQ numbers mostly match the data file (e.g. flamer S50, Multi-Melta
+  Dmg290, Serpents Breath range 8). A few data values differ from both
+  (Plasma Gun S70, Melta VP20, Lascannon VP27, Force Axe VP36, Thunder
+  Hammer VP62, Crozius VP19, Liberator VP19). Full list in DESIGN.md
+  5.12. The client should read the converted data, not these tables.
+- Jump: 24 cells per jump, 120 fuel total.
+
+Still open (check the data file SpellDef.dat or the game):
+- Smite range: manual 3, FAQ 24.
+- Tzeentch's Fire Storm: manual 2 FP level 2, FAQ 3 FP level 3.
+- Quickening: manual "doubles movement and attacks"; FAQ "x2 attacks,
+  +25 AP".
+- Iron Arm: manual "doubles S and T"; FAQ "S x2 (max 100), T +20".
+- Psyker success table: in the manual, not yet found in the code.
+- Melta bomb AP (manual 20) has no entry in the data file.
+- Blast radius: the manual is often 1 higher than the FAQ (the data's
+  blast value + 1 matches the manual for most flamers and grenades).
+  Which one the game uses as "radius" is unclear.
+- Whether a failed cast still spends force points and AP.
+- Combat experience only for ranged attacks: a bug to copy or fix?
+- Haywire grenade vs Chaos Terminators: FAQ saw no effect.
+- Holocaust never set anyone burning in the FAQ author's game: bug?
+- Random generator enemy-per-level table (section 18) is a guess.
+- Flesh Hound kill XP: FAQ 228, data 342.
