@@ -4,12 +4,12 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-# Pinned to the same Bevy as the map editor (RESEARCH.md §2). Don't
+# Pinned to the same Bevy as the map editor (CLIENT.md §2). Don't
 # upgrade Bevy in the middle of a milestone.
 bevy = "0.20.1"
 
 # Bevy is slow without optimisation; optimise dependencies fully and our
-# own code a little, so debug builds stay quick to rebuild (RESEARCH.md §4).
+# own code a little, so debug builds stay quick to rebuild (CLIENT.md §2).
 [profile.dev]
 opt-level = 1
 

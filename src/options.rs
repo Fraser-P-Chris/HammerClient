@@ -4,7 +4,7 @@
 //!   hammer_client [--data <dir>] [--frames <n>]
 //!
 //! `--data` points at the converted game data; by default it is the
-//! `data` folder next to this repo (`../data`, DESIGN.md §6.1).
+//! `data` folder next to this repo (`../data`, CLIENT.md §1).
 //! `--frames` quits after that many frames; for automatic tests.
 
 use std::path::PathBuf;
@@ -90,7 +90,7 @@ mod tests {
         assert!(check_data_dir(std::path::Path::new("no/such/folder")).is_err());
     }
 
-    /// Needs the private data (DESIGN.md §6.4: skip when it is missing).
+    /// Needs the private data (CLIENT.md §3: skip when it is missing).
     #[test]
     fn real_data_dir_is_accepted() {
         let dir = default_data_dir();

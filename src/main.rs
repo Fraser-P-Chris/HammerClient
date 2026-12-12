@@ -1,6 +1,6 @@
 //! HammerClient: the Bevy program.
 //!
-//! First step (RESEARCH.md §6, step 1): an empty window that proves the
+//! First step (CLIENT.md §5, step 1): an empty window that proves the
 //! toolchain and finds the converted data. Options are in `options.rs`.
 
 use bevy::app::AppExit;
@@ -17,7 +17,7 @@ const WINDOW_H: u32 = 800;
 struct Settings(Options);
 
 /// Why the data could not be used, if it could not. Shown on our own
-/// screen instead of a message box (DESIGN.md §6.3).
+/// screen instead of a message box (CLIENT.md §1).
 #[derive(Resource)]
 struct DataProblem(Option<String>);
 
