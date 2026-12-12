@@ -7,6 +7,9 @@ edition = "2024"
 # Pinned to the same Bevy as the map editor (CLIENT.md §2). Don't
 # upgrade Bevy in the middle of a milestone.
 bevy = "0.20.1"
+# Reads 256-colour PNGs as palette indexes for the drawing fingerprint
+# (src/fingerprint.rs). Same version Bevy already uses.
+png = "=0.18.1"
 
 # Bevy is slow without optimisation; optimise dependencies fully and our
 # own code a little, so debug builds stay quick to rebuild (CLIENT.md §2).

@@ -5,6 +5,68 @@ was tested (or "not tested" and why).
 
 ---
 
+## 2026-12-12 — Smooth zoom
+
+**What changed.** The user tried scrolling (works) and asked for smooth
+zoom instead of the original's three steps. `src/main.rs`: the wheel
+now changes the camera scale by 15 % per notch (touchpad pixels count
+as 1/100 notch), between 200 % and 25 %, still keeping the point under
+the mouse in place. Decision recorded in CLIENT §1 and §4.8, FEATURES
+B4; the open question on how the original shrinks pixels is dropped
+(no longer needed).
+
+**How it was tested.** `cargo build` clean, `cargo test` 15 pass,
+`cargo run -- --frames 120` opens and quits normally. The zoom itself
+was not tried by hand.
+
+The user confirmed drawing, scrolling and zoom: B1 and B4 ticked; B3
+stays open until keyboard scrolling (waits for the key list, A9).
+
+## 2026-12-12 — Map 1 drawn: map loading, drawing list, scrolling, zoom
+
+**What changed.** CLIENT.md §5 step 2.
+- `src/text.rs`: our own reader for the two-block text syntax
+  (DATA.md §2), with file and line in every error.
+- `src/tileset.rs`: reads `tileset.txt` (tiles: layer, code, sheet,
+  rect, offset, type, next part; types: flags, slope). Other keys are
+  left for the features that need them.
+- `src/map.rs`: reads `map.txt`, `terrain.txt` and `objects.txt` into
+  the four art slots of every square; multi-square objects follow
+  `next_part` from square to square (as the converter's check does).
+- `src/draw.rs`: anchor formula and the drawing list (CLIENT.md §4.2,
+  §4.3 steps 1, 2.1, 2.3; no units yet, so no redraw step 2.2).
+- `src/fingerprint.rs`: the converter's drawing fingerprint in Rust
+  (palette PNG read as indexes, our own SHA-256), so the drawing is
+  checked against the original without a window.
+- `src/main.rs`: draws the map as one sprite per picture (24,124 for
+  map 1), camera starts on the play area's centre and stays inside it.
+  Scrolling: drag with right or middle button, or mouse at the window
+  edge. Zoom: mouse wheel through 100 / 50 / 25 %, keeping the point
+  under the mouse. **No keys**: the key binding list is still open
+  (FEATURES A9). Load errors show on our own screen.
+- New options `--map <name>` and `--screenshot <file.png>`.
+- `Cargo.toml`: `png = "=0.18.1"` (already in Cargo.lock through Bevy,
+  nothing downloaded).
+- **Data facts corrected in DATA.md:** tile layers are written
+  `wall_left` / `wall_right` (not `left_wall`); `play_to` is the last
+  column/row of the play area, included (`129 99` on a 130 × 100 map).
+
+**How it was tested.**
+- `cargo test`: 15 pass. Map 1's tileset has 2,808 tiles; map 1 has a
+  floor on every level-0 square and 6,440 object slots (3,871 objects,
+  293 of them multi-square covering 2,862 squares: matches DATA.md §3).
+- **Fingerprint:** map 1's drawing list gives 24,124 pictures and the
+  same SHA-256 as `logs/chapter01.fingerprint.txt`, so it paints the
+  same pictures, places and order as the original.
+  `cargo test -- --ignored` checks all 15 campaign maps: all match.
+- `cargo run -- --frames 300 --screenshot …`: window opens, logs
+  "Chapter01: 24124 pictures from 90 sheets", the screenshot shows the
+  temple area drawn correctly (looked at by eye), exit code 0.
+- **Not tested:** drag, edge scrolling and wheel zoom were not tried by
+  hand (no mouse driving without the user's OK). Frame rate not
+  measured again (CLIENT §4.1 measured 175–185 fps for the same
+  sprites).
+
 ## 2026-12-12 — Project documents merged into a smaller set
 
 **What changed.** Following the approved proposal (`DOCS_PROPOSAL.md`,

@@ -39,10 +39,10 @@ win or lose (CLIENT §5).
 
 ## B  MAP DRAWING AND CAMERA
 
-- [ ] **B1** [P1] Isometric drawing of tiles and objects, 7 height levels, in the right draw order. DATA tilesets, tiles/occlusion.txt
+- [x] **B1** [P1] Isometric drawing of tiles and objects, 7 height levels, in the right draw order. DATA tilesets, tiles/occlusion.txt
 - [ ] **B2** [P1] Units, vehicles, items and effects drawn in the same order (redraw neighbours over units as the occlusion list says).
-- [ ] **B3** [P1] Scroll the map (mouse at edge, keys, drag).
-- [ ] **B4** [P1] Zoom levels (original: 100 / 50 / 25 %).
+- [ ] **B3** [P1] Scroll the map (mouse at edge, keys, drag). Edge and drag done; keys wait for A9.
+- [x] **B4** [P1] Smooth zoom with the mouse wheel, 200 % to 25 % (user, CLIENT §1; the original had 100 / 50 / 25 % steps).
 - [ ] **B5** [P1] Cut levels: show up to level N (1-7), up/down one level, auto-cut to the selected unit's level. Needed to see inside buildings and underground.
 - [ ] **B6** [P2] Building blackout: hide building interiors until seen/entered.
 - [ ] **B7** [P2] Animated map objects (machines, fires, ...) with their timing. DATA rules/animated_objects.txt
@@ -386,7 +386,6 @@ names the features it blocks.
   or add the saved values to the data?
 - **B2** What `tiles/occlusion.txt` is for: squares redrawn over a unit,
   or a random-map table (two readings of the code).
-- **B4** How the original shrinks pixels when zoomed out.
 - **B6** Building blackout: which side each bit belongs to, and how the
   game draws it.
 - **C1** What W and M mean for non-character animations; the third step

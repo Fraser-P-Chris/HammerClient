@@ -106,8 +106,10 @@ aa.... aaTq.. ab..b3 ab.... ......
 **`map.txt`:** name, size, play area, tileset name, version.
 
 **Play area.** Maps are 130 × 100 squares × 7 levels (0–6); smaller
-maps leave the rest empty. The play area (first column/row, end
-column/row not included) is where the view and cursor may go. Areas in
+maps leave the rest empty. The play area (`play_from` = first
+column/row, `play_to` = last column/row, both included **[data:
+`play_to = 129 99` on the 130 × 100 map]**) is where the view and
+cursor may go. Areas in
 the 15 maps: 78 × 60, 104 × 80 or 130 × 100. Art also lies outside it
 (border scenery the player never reaches; in-game effect
 **unverified**). Level 0 has a floor on every square.
@@ -198,7 +200,7 @@ height). `X` = blocked.
 
 **`[tile NAME]`** = one picture. Name = old bank name + 3-digit frame
 number (bank position added if a bank name appears twice in the set).
-- `layer`: floor, left_wall, right_wall or object
+- `layer`: floor, wall_left, wall_right or object
 - `code`: floor and wall layers only (used in `terrain.txt`)
 - `image`: the bank's sheet, or `none` if the frame has no pixels
 - `rect`: x y width height on the sheet

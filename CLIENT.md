@@ -63,6 +63,9 @@ files), `[game]` (in-game test), **unverified** (a guess).
 - **The old UI is reference only.** The manual's screens and the old
   Scenario Builder explain the original; the new UI may differ (user's
   notes in the manual files).
+- **Smooth zoom** (2026-12-12): the mouse wheel zooms smoothly (the
+  camera moves nearer or further), not in the original's 100 / 50 / 25 %
+  steps. Range 200 % to 25 %.
 - Builds on Windows. The feature specs also mention macOS builds
   **unverified; ask the user**.
 
@@ -95,7 +98,16 @@ The `dynamic_linking` feature can speed up rebuilds during development.
 First build takes about 5 minutes.
 
 **Options** (`src/options.rs`): `--data <dir>` (default `../data`),
-`--frames <n>` (quit after n frames, for automatic tests).
+`--map <name>` (folder under `maps/`, default `chapter01`),
+`--frames <n>` (quit after n frames, for automatic tests),
+`--screenshot <file.png>` (save the window 30 frames before `--frames`
+quits).
+
+**Code layout** (`src/`): `text.rs` reads our text syntax (DATA.md §2);
+`tileset.rs`, `map.rs` load a tileset and a map's art slots;
+`draw.rs` makes the drawing list (§4.2, §4.3); `fingerprint.rs` checks
+it against `logs/*.fingerprint.txt` (§4.7); `main.rs` is the Bevy
+window. Only `png` is added beside Bevy (same version Bevy uses).
 
 ## 3. Suggested architecture (not approved)
 
@@ -288,16 +300,16 @@ list from its own sprites and compare.
 
 ### 4.8 Zoom
 
-The manual has 100 / 50 / 25 % views; the editor divides positions by
-the zoom. No smaller copies of the art exist, and how the original
-shrinks pixels is **unverified**.
+The client zooms smoothly by changing the camera's scale (§1); the art
+itself is always drawn at scale 1 with nearest sampling. The original
+had 100 / 50 / 25 % views only (manual).
 
 ## 5. Next steps
 
 1. ~~An empty Bevy 0.20 window~~ (done 2026-12-12, MODLOG).
-2. Load map 1's `tileset.txt`, `terrain.txt` and `objects.txt`; draw
+2. ~~Load map 1's `tileset.txt`, `terrain.txt` and `objects.txt`; draw
    all slots as sprites with scrolling and zoom; check against the
-   fingerprint.
+   fingerprint~~ (done 2026-12-12, MODLOG; awaiting the user's check).
 3. Mouse → square, viewed level up/down, cut-away.
 4. Load units and draw them with their animation (`DATA.md` §6).
 
