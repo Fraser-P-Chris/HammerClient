@@ -5,6 +5,96 @@ was tested (or "not tested" and why).
 
 ---
 
+## 2026-12-12 — Level keys instead of buttons; rule: no UI of our own
+
+**What changed.** The user doesn't want UI added on our own: game logic
+first, reached through keys; a discreet text panel for debugging is
+fine. New AGENTS rule 11.
+- `src/main.rs`: the Level down / up buttons and their colours, the
+  `Activate` observer and the "mouse over panel" check are removed.
+  The panel is now text only: "Level n / 7, square x y, level l".
+- New keys (user's list): Page Up = level up, Page Down = level down,
+  0–6 = level 1–7 (`level_keys`; `view::level_step` keeps it in 0–6).
+- AGENTS rule 11; CLIENT §3 (keys given so far) and §4.4; FEATURES A9
+  (level keys given), B5.
+
+**How it was tested.**
+- `cargo test`: 22 pass (new: `level_step` stays within 0–6).
+- Screenshot with `--level 2 --cursor 66 50 2`: no buttons, the text
+  panel reads "Level 2 / 7, square 66 50, level 2", cursor on its
+  square (looked at by eye).
+- **Not tested:** pressing the keys by hand (no keyboard driving).
+
+The user confirmed the viewed level, level keys, cut-away and 3D
+cursor. B5 stays open until auto-cut to the selected unit (needs units).
+
+## 2026-12-12 — 3D cursor from `shared/specials`
+
+**What changed.** The user asked for the cursor to use the sprites of
+`specials.png` (they named the copy on G:; it is byte-identical to
+`../data/shared/specials.png`, which the client reads, AGENTS rule 3).
+- `src/bank.rs` (new): reads a sprite bank's frame list (`image`,
+  `[frame N]` with `rect` and `offset`).
+- `src/main.rs`: the yellow gizmo outline is replaced by frame 0 of
+  `specials` (the green 3D cursor), placed at the hovered square's
+  anchor plus the frame's offset, above all map pictures. A missing
+  frame is a load error on our error screen.
+- `src/view.rs`: the unused `diamond` helper removed.
+- New option `--cursor <x> <y> <level 1-7>`: pins the cursor to a
+  square for screenshot tests.
+- DATA.md §5: what the `specials` frames look like (by eye).
+
+**How it was tested.**
+- `cargo test`: 21 pass (new: the specials bank loads, 52 frames, and
+  frame 0's box ends on the floor diamond's bottom edge; the
+  `--cursor` option).
+- `cargo run -- --cursor 66 50 1 --frames 240 --screenshot …`: the
+  green 3D cursor shows on that square, sitting on its floor, and the
+  status line reads "square 66 50, level 1" (looked at by eye).
+- **Not tested:** following the real mouse by hand.
+
+## 2026-12-12 — Decision: sloped floors use the same cut-away rule
+
+**What changed.** The user chose to apply the flat-floor cut-away rule
+to sloped floors too. Recorded in CLIENT §1 and §4.5; the open question
+removed from FEATURES; comment in `src/view.rs` updated. No code
+behaviour changed (the client already did this).
+
+**How it was tested.** Not needed: comments and documents only.
+
+## 2026-12-12 — Viewed level, cut-away floors, square under the mouse
+
+**What changed.** CLIENT.md §5 step 3.
+- `src/view.rs` (new): floor diamond origin (209, 322) from the data;
+  square centre and its reverse (screen point → square on a level);
+  cut-away values for every square (CLIENT §4.5); which pictures are
+  shown at a viewed level; the front shown floor under the mouse.
+  Sloped floors get the same cut-away rule for now (**unverified**,
+  open question kept).
+- `src/main.rs`: a small panel of our own, top left, with "Level down"
+  and "Level up" buttons (Bevy 0.20 `ui_widgets::Button`, `Activate`
+  observer) and a status line "Level n / 7, square x y, level l".
+  Changing level hides pictures above it and floors cut away at it.
+  The floor under the mouse gets a yellow diamond outline. The map
+  ignores the mouse while it is over the panel. No keys (FEATURES A9).
+- New option `--level <1-7>` (start level), mainly for screenshot tests.
+- CLIENT §4.2 corrected: the floor diamond's top-left is anchor +
+  (209, 322), not the anchor itself.
+
+**How it was tested.**
+- `cargo test`: 20 pass. New: every square centre maps back to its
+  square on all levels; points 2 px inside the corners stay inside;
+  a tiny 6 × 6 map in code checks that a solid level-1 floor cuts away
+  the floor below (value 1), a transparent one doesn't (7), and that
+  the mouse finds the front floor; map 1 has some but under half of its
+  level-0 floors cut away, and none outside the play area.
+- Screenshots with `--level 7`, `2` and `1`: at 7 the map looks as
+  before with the panel on top; at 1 the temple's upper floors are
+  gone and the underground rooms show (looked at by eye).
+- **Not tested:** the buttons and the hover outline were not clicked
+  or hovered by hand (no mouse driving). The cut-away values can't be
+  compared with the original's saved ones (not in the data).
+
 ## 2026-12-12 — Smooth zoom
 
 **What changed.** The user tried scrolling (works) and asked for smooth

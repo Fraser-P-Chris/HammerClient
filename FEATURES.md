@@ -35,7 +35,7 @@ win or lose (CLIENT §5).
 - [ ] **A6** [P1] Game loop with states: menu, bridge/setup, combat, debrief, cutscene.
 - [ ] **A7** [P1] Scripted test hooks: drive the game and read its state and UI from tests (CLIENT §3: headless rule tests + scripted window).
 - [ ] **A8** [P2] Settings file (options, volumes, resolution, key bindings).
-- [ ] **A9** [P2] Key bindings from the user's own list (keymap.dta is not used). The list is not given yet.
+- [ ] **A9** [P2] Key bindings from the user's own list (keymap.dta is not used). Given so far: level keys (CLIENT §3, "Keys given so far"); the rest not yet.
 
 ## B  MAP DRAWING AND CAMERA
 
@@ -43,7 +43,7 @@ win or lose (CLIENT §5).
 - [ ] **B2** [P1] Units, vehicles, items and effects drawn in the same order (redraw neighbours over units as the occlusion list says).
 - [ ] **B3** [P1] Scroll the map (mouse at edge, keys, drag). Edge and drag done; keys wait for A9.
 - [x] **B4** [P1] Smooth zoom with the mouse wheel, 200 % to 25 % (user, CLIENT §1; the original had 100 / 50 / 25 % steps).
-- [ ] **B5** [P1] Cut levels: show up to level N (1-7), up/down one level, auto-cut to the selected unit's level. Needed to see inside buildings and underground.
+- [ ] **B5** [P1] Cut levels: show up to level N (1-7), up/down one level, auto-cut to the selected unit's level. Needed to see inside buildings and underground. Up/down and jump to a level with keys done; auto-cut waits for units.
 - [ ] **B6** [P2] Building blackout: hide building interiors until seen/entered.
 - [ ] **B7** [P2] Animated map objects (machines, fires, ...) with their timing. DATA rules/animated_objects.txt
 - [ ] **B8** [P2] Palette colour cycles (flowing lava, lights). DATA rules/colour_cycles.txt
@@ -303,7 +303,8 @@ names the features it blocks.
 
 ### For the user to decide
 
-- **A9** The key binding list (blocks all keyboard input work).
+- **A9** The rest of the key binding list (level keys given; scrolling
+  and every other action still open).
 - **A4** Shots resolved at once (events drive the animation) or stepped
   over frames? (Suggested: at once.)
 - **CLIENT §3** Adopt the suggested architecture?
@@ -381,9 +382,6 @@ names the features it blocks.
 
 - **A2** Key names in DATA §7.3–7.12 that were not recorded before must
   be checked against `../data` (DATA §7, "Key names").
-- **B1, B5** Cut-away for sloped floors: the original kept saved values
-  that the converted data doesn't store (CLIENT §4.5). Recompute, use 7,
-  or add the saved values to the data?
 - **B2** What `tiles/occlusion.txt` is for: squares redrawn over a unit,
   or a random-map table (two readings of the code).
 - **B6** Building blackout: which side each bit belongs to, and how the

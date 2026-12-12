@@ -66,6 +66,8 @@ files), `[game]` (in-game test), **unverified** (a guess).
 - **Smooth zoom** (2026-12-12): the mouse wheel zooms smoothly (the
   camera moves nearer or further), not in the original's 100 / 50 / 25 %
   steps. Range 200 % to 25 %.
+- **Cut-away for sloped floors** (2026-12-12): same rule as for flat
+  floors (§4.5); the original's saved values are not used.
 - Builds on Windows. The feature specs also mention macOS builds
   **unverified; ask the user**.
 
@@ -99,13 +101,19 @@ First build takes about 5 minutes.
 
 **Options** (`src/options.rs`): `--data <dir>` (default `../data`),
 `--map <name>` (folder under `maps/`, default `chapter01`),
+`--level <1-7>` (viewed level at the start, default 7),
+`--cursor <x> <y> <level 1-7>` (pin the 3D cursor to a square, ignore
+the mouse; for screenshot tests),
 `--frames <n>` (quit after n frames, for automatic tests),
 `--screenshot <file.png>` (save the window 30 frames before `--frames`
 quits).
 
 **Code layout** (`src/`): `text.rs` reads our text syntax (DATA.md §2);
 `tileset.rs`, `map.rs` load a tileset and a map's art slots;
-`draw.rs` makes the drawing list (§4.2, §4.3); `fingerprint.rs` checks
+`bank.rs` reads sprite banks (sheet + frame list, DATA.md §5);
+`draw.rs` makes the drawing list (§4.2, §4.3); `view.rs` the viewed
+level, cut-away and the square under the mouse (§4.4, §4.5);
+`fingerprint.rs` checks
 it against `logs/*.fingerprint.txt` (§4.7); `main.rs` is the Bevy
 window. Only `png` is added beside Bevy (same version Bevy uses).
 
@@ -180,6 +188,10 @@ after every action and at turn end.
   work on temporary copies of saves and settings. Sound plays are
   logged so tests can check them without a sound card.
 
+**Keys given so far** (user, 2026-12-12): Page Up / Page Down = viewed
+level up / down; 0–6 = viewed level 1–7. Mouse: right or middle drag
+and window edges scroll, wheel zooms.
+
 **Settings and keys** (specs A8, A9): one settings file (options,
 volumes, window size, key bindings).
 
@@ -214,8 +226,9 @@ drawing all 15 maps]**:
     picture top-left = anchor + offset        (offset from DATA.md)
     screen = anchor / zoom − scroll
 
-A square's 128 × 64 diamond has its top-left at the anchor; one level
-is 48 pixels higher. x is the column (0–129), y the row (0–99). Units,
+A square's 128 × 64 floor diamond has its top-left at anchor + (209,
+322) **[data: the offset of 3,278 floor pictures in the 15 tilesets,
+the flat ones]**; one level is 48 pixels higher. x is the column (0–129), y the row (0–99). Units,
 vehicle parts, canisters and map effects use the same anchor plus their
 frame's offset. (Screen y grows downwards here; flip it for Bevy.)
 
@@ -249,11 +262,20 @@ editor; the client may leave them empty.
 ### 4.4 Levels and the mouse
 
 - Show levels 0 up to the viewed level; hide sprites above it (Bevy
-  `Visibility`).
+  `Visibility`), and floors whose cut-away value (§4.5) is not above it.
+  The player counts levels 1–7; the code 0–6. The view starts at 7.
 - **Choosing a square:** turn the mouse position back into grid x, y
-  for the viewed level (the reverse of §4.2). Simpler and exact,
-  because tall pictures overlap squares behind them. Bevy picking can be
-  added later for "click on this unit".
+  for each level 0 to the viewed one (the reverse of §4.2), and take
+  the shown floor in the play area that is drawn last (x + y, then x,
+  then level). Simpler and exact, because tall pictures overlap squares
+  behind them. Bevy picking can be added later for "click on this unit".
+- **Changing level:** keys (user, 2026-12-12): Page Up one level up,
+  Page Down one level down, 0–6 jump to level 1–7. A small text panel
+  top left shows the level and the square under the mouse (debug only,
+  AGENTS rule 11). Code: `src/view.rs`.
+- **3D cursor** on the square under the mouse: frame 0 of
+  `shared/specials` (user, 2026-12-12), placed like a map picture
+  (anchor + frame offset) and drawn above the map.
 
 ### 4.5 Cut-away levels
 
@@ -264,8 +286,9 @@ floors would cover it on screen. Same rule in editor and game
 
 1. Only for squares inside the play area whose floor is empty or flat.
    Sloped floors kept the value the original saved (13,070 squares).
-   The converted data stores no cut-away values, so what the client
-   uses for sloped floors is still open (`FEATURES.md`).
+   The converted data stores no cut-away values; the client applies
+   the same rule to sloped floors (user, 2026-12-12). Squares outside
+   the play area get 7.
 2. Take four points just inside the square's diamond: top (centre x,
    top + 2), bottom (centre x, bottom − 2), right (right − 2, centre y),
    left (left + 2, centre y).
@@ -310,7 +333,8 @@ had 100 / 50 / 25 % views only (manual).
 2. ~~Load map 1's `tileset.txt`, `terrain.txt` and `objects.txt`; draw
    all slots as sprites with scrolling and zoom; check against the
    fingerprint~~ (done 2026-12-12, MODLOG; awaiting the user's check).
-3. Mouse → square, viewed level up/down, cut-away.
+3. ~~Mouse → square, viewed level up/down, cut-away~~ (done
+   2026-12-12, MODLOG; awaiting the user's check).
 4. Load units and draw them with their animation (`DATA.md` §6).
 
 Then the rules, following `FEATURES.md` [P1].

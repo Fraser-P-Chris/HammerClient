@@ -230,7 +230,13 @@ Map 1's tileset: 2,808 tiles, 143 types, about 390 KB.
   everywhere except maps 6 and 7 (0).
 - `shared/`: `can` (canisters, 301 frames), `token` (mission markers,
   7 frames), `man_shadow`, `specials` (editor markers), each `.png` +
-  `.txt` frame list (place on the sheet, drawing offset).
+  `.txt` frame list (place on the sheet, drawing offset). `specials`
+  frames by look **[data]**: 0 green 3D cursor (box over a square,
+  offset like a floor's: its bottom is the floor diamond's), 1 a box
+  outline, 2–17 floor outlines (flat and sloped), 18–19 more outlines,
+  20–34 and 48–51 coloured cursors with icons (probably the action
+  cursors, **unverified**), 35–47 small red shapes. Which frame the
+  original shows when is **unverified**.
 - `menus/`, `fonts/`, `cursors/`: same sheet + frame list format. The
   `.mnu`/`.mni` menu layouts and `.fnt` font descriptions are copied
   unchanged for now. `Cursors.cur` is a sprite bank (38 frames), not a

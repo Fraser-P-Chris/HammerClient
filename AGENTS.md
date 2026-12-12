@@ -68,6 +68,12 @@ learned belongs) is updated.
 10. Work on `main` directly; don't create a branch for each feature.
     Commit and push to `main` once the user confirms the feature is done.
 
+### Interface
+11. Don't add UI (buttons, menus, panels) on your own. Build the game
+    logic first and let the user reach it through keyboard input. A
+    small, discreet panel that shows information as plain text is fine
+    for debugging (user, 2026-12-12).
+
 ## Tools on this machine
 
 | Tool | Where | Use |
