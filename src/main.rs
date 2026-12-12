@@ -7,18 +7,24 @@
 //! library.
 
 use bevy::app::AppExit;
-use bevy::asset::UnapprovedPathMode;
+use bevy::asset::{RenderAssetUsages, UnapprovedPathMode};
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
+use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use bevy::sprite::Anchor;
 use bevy::window::{PresentMode, PrimaryWindow, WindowResolution};
 
+use std::collections::HashMap;
+
+use hammer_client::anim::AnimGroup;
+use hammer_client::atlas::Atlas;
 use hammer_client::bank::{Bank, Frame};
 use hammer_client::draw::{self, Placement};
 use hammer_client::map::Map;
 use hammer_client::options::{self, Options};
 use hammer_client::tileset::Tileset;
+use hammer_client::units::{self, Unit};
 use hammer_client::view;
 
 // Same window size as the map editor (refcode/main.rs).
@@ -50,6 +56,15 @@ struct Scene {
     cut: Vec<u8>,
     /// The `shared/specials` bank: the 3D cursor and other markers.
     specials: Bank,
+    units: Vec<Unit>,
+    /// The animation groups the units use, by number.
+    groups: HashMap<u32, AnimGroup>,
+    /// Per unit: the frame it shows standing (index into its group's
+    /// frames), or `None` if its group has no such sequence.
+    unit_frames: Vec<Option<usize>>,
+    /// Per group: the frames the units need, copied out of the sheet
+    /// (src/atlas.rs: the sheets are too tall for one GPU texture).
+    atlases: HashMap<u32, Atlas>,
 }
 
 /// The 3D cursor on the square under the mouse: frame 0 of
@@ -78,6 +93,10 @@ struct Hover(Option<[i32; 3]>);
 /// A map sprite: its index in `Scene::placements`.
 #[derive(Component)]
 struct MapPicture(usize);
+
+/// A character sprite: its index in `Scene::units`.
+#[derive(Component)]
+struct UnitPicture(usize);
 
 /// The status line (viewed level, square under the mouse).
 #[derive(Component)]
@@ -154,7 +173,28 @@ fn load(options: &Options) -> Result<Scene, String> {
     if specials.frame(CURSOR_FRAME).is_none() {
         return Err(format!("{}: no frame {CURSOR_FRAME} (3D cursor)", specials.image.display()));
     }
-    Ok(Scene { map, ts, placements, cut, specials })
+    let units = units::load(&options.data_dir, &options.map).map_err(|e| e.to_string())?;
+    let mut groups = HashMap::new();
+    for u in &units {
+        if !groups.contains_key(&u.animation_group) {
+            let g = AnimGroup::load(&options.data_dir, u.animation_group).map_err(|e| e.to_string())?;
+            groups.insert(u.animation_group, g);
+        }
+    }
+    let unit_frames: Vec<Option<usize>> =
+        units.iter().map(|u| u.stand_sequence(&groups[&u.animation_group]).map(|(first, _)| first)).collect();
+    let mut atlases = HashMap::new();
+    for (n, g) in &groups {
+        let rects: Vec<[i32; 4]> = units
+            .iter()
+            .zip(&unit_frames)
+            .filter(|(u, _)| u.animation_group == *n)
+            .filter_map(|(_, f)| f.map(|f| g.frames[f].rect))
+            .collect();
+        let sheet = hammer_client::fingerprint::read_indexed_png(&g.image)?;
+        atlases.insert(*n, Atlas::build(&sheet, g.transparent_index, &rects));
+    }
+    Ok(Scene { map, ts, placements, cut, specials, units, groups, unit_frames, atlases })
 }
 
 /// Screen position (y down, zoom 1) to Bevy world position (y up).
@@ -167,6 +207,7 @@ fn setup(
     settings: Res<Settings>,
     loaded: Res<Loaded>,
     assets: Res<AssetServer>,
+    mut images: ResMut<Assets<Image>>,
     mut bounds: ResMut<ViewBounds>,
 ) {
     // Logged here, not in main(): Bevy's logger starts with the app.
@@ -192,24 +233,91 @@ fn setup(
             assets.load(std::path::absolute(&p).unwrap_or(p))
         })
         .collect();
-    let step = DEPTH_RANGE / scene.placements.len().max(1) as f32;
-    let sprites: Vec<_> = scene
+    // One drawing order for map pictures and characters (CLIENT.md
+    // §4.3); a sprite's depth is its place in it.
+    enum Item {
+        Tile(usize),
+        Unit(usize),
+    }
+    let mut order: Vec<((i32, i32, i32, u8), Item)> = scene
         .placements
         .iter()
         .enumerate()
-        .map(|(i, p)| {
-            let [rx, ry, w, h] = ts.tile(p.tile).rect.map(|v| v as f32);
-            let at = world(p.left as f32, p.top as f32);
-            (
-                Sprite { image: sheets[p.sheet].clone(), rect: Some(Rect::new(rx, ry, rx + w, ry + h)), ..default() },
-                Anchor::TOP_LEFT,
-                Transform::from_xyz(at.x, at.y, i as f32 * step),
-                MapPicture(i),
-            )
+        .map(|(i, p)| (draw::order_key(p.square, p.layer.index() as u8), Item::Tile(i)))
+        .collect();
+    order.extend(
+        (0..scene.units.len())
+            .filter(|&i| scene.unit_frames[i].is_some())
+            .map(|i| (draw::order_key(scene.units[i].pos, draw::CHARACTER_SLOT), Item::Unit(i))),
+    );
+    order.sort_by_key(|(k, _)| *k);
+    let step = DEPTH_RANGE / order.len().max(1) as f32;
+
+    let unit_sheets: HashMap<u32, Handle<Image>> = scene
+        .atlases
+        .iter()
+        .map(|(n, a)| {
+            let size = Extent3d { width: a.width as u32, height: a.height as u32, depth_or_array_layers: 1 };
+            let image = Image::new(
+                size,
+                TextureDimension::D2,
+                a.rgba.clone(),
+                TextureFormat::Rgba8UnormSrgb,
+                RenderAssetUsages::RENDER_WORLD,
+            );
+            (*n, images.add(image))
         })
         .collect();
-    info!("{}: {} pictures from {} sheets", map.info.name, sprites.len(), sheets.len());
-    commands.spawn_batch(sprites);
+    let mut tiles = Vec::new();
+    let mut characters = Vec::new();
+    for (z, (_, item)) in order.iter().enumerate() {
+        let z = z as f32 * step;
+        match *item {
+            Item::Tile(i) => {
+                let p = &scene.placements[i];
+                let [rx, ry, w, h] = ts.tile(p.tile).rect.map(|v| v as f32);
+                let at = world(p.left as f32, p.top as f32);
+                tiles.push((
+                    Sprite { image: sheets[p.sheet].clone(), rect: Some(Rect::new(rx, ry, rx + w, ry + h)), ..default() },
+                    Anchor::TOP_LEFT,
+                    Transform::from_xyz(at.x, at.y, z),
+                    MapPicture(i),
+                ));
+            }
+            Item::Unit(i) => {
+                let u = &scene.units[i];
+                let g = &scene.groups[&u.animation_group];
+                let f = g.frames[scene.unit_frames[i].expect("filtered")];
+                let [rx, ry, w, h] = scene.atlases[&u.animation_group].rects[&f.rect].map(|v| v as f32);
+                let a = draw::anchor(u.pos[0], u.pos[1], u.pos[2]);
+                let at = world((a[0] + f.offset[0]) as f32, (a[1] + f.offset[1]) as f32);
+                characters.push((
+                    Sprite {
+                        image: unit_sheets[&u.animation_group].clone(),
+                        rect: Some(Rect::new(rx, ry, rx + w, ry + h)),
+                        ..default()
+                    },
+                    Anchor::TOP_LEFT,
+                    Transform::from_xyz(at.x, at.y, z),
+                    UnitPicture(i),
+                ));
+            }
+        }
+    }
+    let missing: Vec<&str> =
+        scene.units.iter().zip(&scene.unit_frames).filter(|(_, f)| f.is_none()).map(|(u, _)| u.id.as_str()).collect();
+    if !missing.is_empty() {
+        warn!("no standing frame for units {missing:?}");
+    }
+    info!(
+        "{}: {} pictures from {} sheets, {} characters",
+        map.info.name,
+        tiles.len(),
+        sheets.len(),
+        characters.len()
+    );
+    commands.spawn_batch(tiles);
+    commands.spawn_batch(characters);
 
     let [l, t, r, b] = draw::play_area_box(map).map(|v| v as f32);
     bounds.0 = Rect::from_corners(world(l, t), world(r, b));
@@ -276,15 +384,24 @@ fn level_keys(keys: Res<ButtonInput<KeyCode>>, mut level: ResMut<ViewedLevel>) {
 
 /// Shows levels 0 up to the viewed one and hides floors cut away at it
 /// (CLIENT.md §4.3, §4.4). Runs when the viewed level changes.
-fn show_level(level: Res<ViewedLevel>, loaded: Res<Loaded>, pictures: Query<(&MapPicture, &mut Visibility)>) {
+fn show_level(
+    level: Res<ViewedLevel>,
+    loaded: Res<Loaded>,
+    pictures: Query<(&MapPicture, &mut Visibility), Without<UnitPicture>>,
+    characters: Query<(&UnitPicture, &mut Visibility), Without<MapPicture>>,
+) {
     if !level.is_changed() {
         return;
     }
     let Ok(scene) = &loaded.0 else { return };
+    let shown = |yes: bool| if yes { Visibility::Inherited } else { Visibility::Hidden };
     for (pic, mut vis) in pictures {
         let p = &scene.placements[pic.0];
-        let want = if view::shown(p, level.0, &scene.cut, &scene.map) { Visibility::Inherited } else { Visibility::Hidden };
-        vis.set_if_neq(want);
+        vis.set_if_neq(shown(view::shown(p, level.0, &scene.cut, &scene.map)));
+    }
+    // Characters above the viewed level are hidden too.
+    for (pic, mut vis) in characters {
+        vis.set_if_neq(shown(scene.units[pic.0].pos[2] <= level.0));
     }
 }
 

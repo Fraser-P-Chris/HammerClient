@@ -40,7 +40,7 @@ win or lose (CLIENT §5).
 ## B  MAP DRAWING AND CAMERA
 
 - [x] **B1** [P1] Isometric drawing of tiles and objects, 7 height levels, in the right draw order. DATA tilesets, tiles/occlusion.txt
-- [ ] **B2** [P1] Units, vehicles, items and effects drawn in the same order (redraw neighbours over units as the occlusion list says).
+- [ ] **B2** [P1] Units, vehicles, items and effects drawn in the same order (redraw neighbours over units as the occlusion list says). Characters standing, in order after their square's object: done. Redraw step, vehicles, items, effects: not yet.
 - [ ] **B3** [P1] Scroll the map (mouse at edge, keys, drag). Edge and drag done; keys wait for A9.
 - [x] **B4** [P1] Smooth zoom with the mouse wheel, 200 % to 25 % (user, CLIENT §1; the original had 100 / 50 / 25 % steps).
 - [ ] **B5** [P1] Cut levels: show up to level N (1-7), up/down one level, auto-cut to the selected unit's level. Needed to see inside buildings and underground. Up/down and jump to a level with keys done; auto-cut waits for units.

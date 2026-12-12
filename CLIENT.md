@@ -111,6 +111,8 @@ quits).
 **Code layout** (`src/`): `text.rs` reads our text syntax (DATA.md §2);
 `tileset.rs`, `map.rs` load a tileset and a map's art slots;
 `bank.rs` reads sprite banks (sheet + frame list, DATA.md §5);
+`anim.rs` animation groups, `units.rs` characters and their standing
+frame, `atlas.rs` copies frames out of a sheet;
 `draw.rs` makes the drawing list (§4.2, §4.3); `view.rs` the viewed
 level, cut-away and the square under the mouse (§4.4, §4.5);
 `fingerprint.rs` checks
@@ -208,6 +210,12 @@ the part shown. Each sheet is loaded once; sprites hold a
 number of placements. Sprites sharing an image draw in one batch.
 **Measured 2026-12-10:** all of map 1 in view (24,124 sprites) draws at
 175–185 frames per second on this PC.
+
+**Character sheets are too tall for the GPU** (up to 1,024 × 79,851;
+the limit here is 16,384, and one sheet as colours is about 300 MB).
+The client copies only the frames it needs into a small atlas per
+group (`src/atlas.rs`), colouring them from the sheet's palette with
+the group's `transparent_index` (253, 254 or 255) see-through.
 
 **Art files:** 256-colour PNGs with the transparent colour in a `tRNS`
 chunk. Bevy's `image` loader turns them into Rgba8UnormSrgb with the
@@ -335,7 +343,10 @@ had 100 / 50 / 25 % views only (manual).
    fingerprint~~ (done 2026-12-12, MODLOG; awaiting the user's check).
 3. ~~Mouse → square, viewed level up/down, cut-away~~ (done
    2026-12-12, MODLOG; awaiting the user's check).
-4. Load units and draw them with their animation (`DATA.md` §6).
+4. ~~Load units and draw them standing~~ (done 2026-12-12, MODLOG;
+   awaiting the user's check). Playing animations comes with movement.
+   Step 2.2 of §4.3 (redrawing a character over nearer floors) is not
+   done yet.
 
 Then the rules, following `FEATURES.md` [P1].
 

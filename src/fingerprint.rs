@@ -21,6 +21,8 @@ pub struct IndexedImage {
     pub width: usize,
     pub height: usize,
     pub pixels: Vec<u8>,
+    /// The PNG's palette: 256 colours as R, G, B.
+    pub palette: Vec<[u8; 3]>,
 }
 
 /// Reads a 256-colour PNG without turning it into colours.
@@ -34,13 +36,15 @@ pub fn read_indexed_png(path: &Path) -> Result<IndexedImage, String> {
         return Err(format!("{}: not an 8-bit palette PNG", path.display()));
     }
     let (width, height) = (info.width as usize, info.height as usize);
+    let mut palette: Vec<[u8; 3]> = info.palette.as_deref().unwrap_or(&[]).chunks(3).map(|c| [c[0], c[1], c[2]]).collect();
+    palette.resize(256, [0, 0, 0]);
     let mut buf = vec![0; reader.output_buffer_size().ok_or("PNG too large")?];
     let out = reader.next_frame(&mut buf).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut pixels = Vec::with_capacity(width * height);
     for row in buf.chunks(out.line_size).take(height) {
         pixels.extend_from_slice(&row[..width]);
     }
-    Ok(IndexedImage { width, height, pixels })
+    Ok(IndexedImage { width, height, pixels, palette })
 }
 
 /// The visible part of a picture: its position inside the rect and the

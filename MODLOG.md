@@ -5,6 +5,46 @@ was tested (or "not tested" and why).
 
 ---
 
+## 2026-12-12 — Characters drawn standing
+
+**What changed.** CLIENT §5 step 4 (standing pictures; animation
+playback comes with movement).
+- `src/anim.rs` (new): reads an animation group (`[sequence A W D M]`
+  with `frames`, `[frame N]` with `rect`/`offset`, `transparent_index`).
+- `src/units.rs` (new): reads `units.txt` (deleted units left out) and
+  the `weapon_def` of each unit's ranged and melee items; the W and M
+  keys and the standing sequence: `stand`, or `walk` for groups without
+  it, first frame (DATA §6).
+- `src/atlas.rs` (new): copies the frames needed out of a sheet into a
+  small RGBA picture. Needed because the character sheets are up to
+  1,024 × 79,851 pixels; the first try loaded them whole and the GPU
+  refused them ("Dimension Y value 67490 exceeds the limit of 16384").
+- `src/fingerprint.rs`: the PNG reader also returns the palette.
+- `src/draw.rs`: `order_key`: a character comes right after its
+  square's object on its level (CLIENT §4.3 step 2.4).
+- `src/main.rs`: map pictures and characters sorted into one drawing
+  order; characters above the viewed level are hidden.
+- DATA.md: §7.2 type names as the data writes them (`tactical_marine`,
+  `chaos_space_marine`, `chaos_sorcerer`, `flamer_of_tzeentch`, …);
+  §7.3 `squad_place` (not `squad_position`), `facing` is 0–7.
+
+**How it was tested.**
+- `cargo test`: 29 pass. New: W/M keys for one-weapon types, lightning
+  claws, master-crafted weapons, the Flamer; all 873 characters of the
+  15 campaign maps (895 − 22 deleted) find their stand or walk
+  sequence; map 1 has 58 units; the cultist group has no `stand`;
+  characters sort after their square's object and before the next
+  square; atlas colours, transparency and row wrapping.
+- Screenshots: at level 1 cultists and a Chaos Marine stand in the
+  underground rooms; at level 4 with `--cursor 63 50 4` the cultist
+  `u57` stands inside the cursor box, others in the rooms around it;
+  at level 7 they are under roofs (looked at by eye).
+- **Not done / not tested:** step 2.2 (redraw over nearer floors);
+  frames chosen for `walk` groups are **unverified** against the game.
+
+The user confirmed the standing characters. B2 stays open (redraw
+step, vehicles, items, effects).
+
 ## 2026-12-12 — Level keys instead of buttons; rule: no UI of our own
 
 **What changed.** The user doesn't want UI added on our own: game logic

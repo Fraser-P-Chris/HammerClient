@@ -2,8 +2,9 @@
 //! Pure data, no Bevy: `main.rs` turns the list into sprites, and the
 //! fingerprint test compares it with the converter's check.
 //!
-//! Only steps 1, 2.1 and 2.3 of the drawing order so far: units are not
-//! drawn yet, so there is nothing to redraw over nearer floors (2.2).
+//! Steps 1, 2.1, 2.3 and 2.4 of the drawing order: a square's character
+//! comes after its walls and object (`order_key`). Step 2.2, redrawing a
+//! character over the nearer floors that cover it, is not done yet.
 
 use crate::map::Map;
 use crate::tileset::{Layer, TileId, Tileset};
@@ -35,6 +36,16 @@ pub fn square_order(width: i32, height: i32) -> Vec<[i32; 2]> {
     squares.sort_by_key(|&[x, y]| (x + y, x));
     squares
 }
+
+/// Sort key of a picture in the drawing order (CLIENT.md §4.3): square
+/// (by x + y, then x), level, then slot: 0 floor, 1 left wall, 2 right
+/// wall, 3 object, 4 character.
+pub fn order_key(square: [i32; 3], slot: u8) -> (i32, i32, i32, u8) {
+    (square[0] + square[1], square[0], square[2], slot)
+}
+
+/// Slot of a character in `order_key`.
+pub const CHARACTER_SLOT: u8 = 4;
 
 /// Every drawn picture of the whole map, in drawing order: squares
 /// further back first, each square from level 0 up, and on each level
@@ -84,6 +95,15 @@ mod tests {
         assert_eq!(anchor(1, 0, 0), [0, 0]);
         assert_eq!(anchor(0, 1, 0), [-128, 0]);
         assert_eq!(anchor(0, 0, 1), [-64, -80]);
+    }
+
+    #[test]
+    fn characters_come_after_their_square_and_before_the_next() {
+        let unit = order_key([5, 5, 0], CHARACTER_SLOT);
+        assert!(order_key([5, 5, 0], 3) < unit); // own object
+        assert!(unit < order_key([5, 5, 1], 0)); // floor above
+        assert!(unit < order_key([6, 5, 0], 0)); // next square in front
+        assert!(order_key([4, 6, 6], 3) < unit); // same x + y, smaller x
     }
 
     #[test]

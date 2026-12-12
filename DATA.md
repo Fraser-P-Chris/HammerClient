@@ -400,31 +400,32 @@ FUN_0040e000 and the 23 new-character functions; data]**.
 | Unit `type` (no.) | Squad type | `random_characters.txt` group | Armour | Anim group |
 |---|---|---|---|---|
 | 0 deleted (22 in the maps) | — | — | — | — |
-| 1 tactical | 2 | marine | power | 1 |
-| 2 assault | 3 | marine | power | 3 |
-| 3 devastator | 4 | marine | power | 5 |
+| 1 tactical_marine | 2 | marine | power | 1 |
+| 2 assault_marine | 3 | marine | power | 3 |
+| 3 devastator_marine | 4 | marine | power | 5 |
 | 4 terminator | 1 | marine | terminator | 6 |
 | 5 apothecary | 7 | apothecary | power | 8 |
 | 6 techmarine | 6 | techmarine | power | 9 |
 | 7 chaplain | 8 | marine_chaplain | power | 10 |
 | 8 librarian | 5 | librarian | power | 11 |
 | 9 captain | 9 | marine_captain | power | 12 |
-| 10 chaos_marine | 10 | chaos_marine | power | 13 |
+| 10 chaos_space_marine | 10 | chaos_marine | power | 13 |
 | 11 chaos_lord | 13 | chaos_lord | power | 14 |
 | 12 chaos_chaplain | 14 | chaos_chaplain | power | 15 |
-| 13 sorcerer | 15 | sorcerer | power | 16 |
+| 13 chaos_sorcerer | 15 | sorcerer | power | 16 |
 | 14 chaos_terminator | 12 | chaos_terminator | terminator | 17 |
 | 15 khorne_berzerker | 11 | khorne_berzerker | power | 18 |
 | 16 bloodthirster | 16 | bloodthirster | bloodthirster | 198 |
 | 17 bloodletter | 17 | bloodletter | daemonic_aura | 20 |
 | 18 flesh_hound | 18 | flesh_hound | daemonic_aura | 21 |
 | 19 lord_of_change | 19 | lord_of_change | daemonic_aura | 217 |
-| 20 flamer | 20 | flamer | daemonic_aura | 23 |
+| 20 flamer_of_tzeentch | 20 | flamer | daemonic_aura | 23 |
 | 21 pink_horror | 21 | pink_horror | horror | 24 |
-| 22 blue_horror (in no map) | 23 (**unverified**) | blue_horror | horror | 25 |
+| 22 blue_horror (in no map; name **unverified**) | 23 (**unverified**) | blue_horror | horror | 25 |
 | 23 chaos_cultist | 22 | chaos_cultist | primitive | 26 |
 
-Types 1–9 are Ultramarines (names from `rules/names.txt` Ultramarine
+The first column is the `type` word in `units.txt` **[data: checked
+against all 15 campaign maps]**. Types 1–9 are Ultramarines (names from `rules/names.txt` Ultramarine
 list), 10–23 Chaos. Daemons are 16–22.
 
 **Armour rating** by armour type: power 40, terminator 110,
@@ -446,7 +447,8 @@ one **[code WH40K_TD FUN_0040B090; all 895 units match]**.
   none.
 - `armour_type`, `armour_rating`.
 - `spells_affecting`, `known_spells` (power numbers, `-` = empty).
-- `squad_position`, `character_trigger` (trigger ID).
+- `squad_place` (place in the squad), `character_trigger` (trigger ID).
+- `facing` is a number, 0–7 (0 = up the screen, clockwise) **[data]**.
 - `reinforce_level_low/medium/high`, `reinforce_chance_low/medium/high`
   (%): per-difficulty level and chance to appear.
 - `alt_start`: an alternative start square.
