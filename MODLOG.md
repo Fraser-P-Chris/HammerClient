@@ -5,6 +5,35 @@ was tested (or "not tested" and why).
 
 ---
 
+## 2026-12-12 — Game state loaded
+
+**What changed.** First part of FEATURES A4. The user chose: game state
+first, walking later.
+- `src/state.rs` (new): `GameState` with the action point costs
+  (`rules/game.txt`), units, squads, items, vehicles, canisters, turn
+  number and whose turn it is. No Bevy types.
+- `src/units.rs`: units now also carry fighting values, health, action
+  points, experience, rank, armour rating and their items; items are
+  read by `state.rs`.
+- A unit's side is its squad's (squad types 1–9 player, 10 up enemy).
+- Every unit and vehicle starts with full action points (the map files
+  hold 0). The player going first is **unverified** (D1).
+- `src/main.rs`: draws from the game state; the debug panel also shows
+  the turn and the unit on the square under the mouse.
+- **Not loaded yet:** triggers, reactors, objectives, mission text,
+  vehicle weapons and armour, lasting effects. Map cells stay in `Map`.
+  All units are present at once: reinforcements and per-difficulty
+  chance to appear are not applied.
+
+**How it was tested.**
+- `cargo test`: 32 pass, 1 ignored. New: all 15 campaign maps load,
+  each unit is in exactly one squad with health and full action points;
+  map 1's costs and first unit.
+- Screenshot with `--level 1 --cursor 37 56 1`: the panel shows turn 1
+  and unit `u0` with its side, AP 33/33 and health 26/26 (looked at by
+  eye).
+- **Not tested:** hovering units by hand (no mouse driving).
+
 ## 2026-12-12 — Characters drawn standing
 
 **What changed.** CLIENT §5 step 4 (standing pictures; animation

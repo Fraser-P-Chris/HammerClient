@@ -23,8 +23,8 @@ use hammer_client::bank::{Bank, Frame};
 use hammer_client::draw::{self, Placement};
 use hammer_client::map::Map;
 use hammer_client::options::{self, Options};
+use hammer_client::state::{GameState, Side};
 use hammer_client::tileset::Tileset;
-use hammer_client::units::{self, Unit};
 use hammer_client::view;
 
 // Same window size as the map editor (refcode/main.rs).
@@ -56,7 +56,7 @@ struct Scene {
     cut: Vec<u8>,
     /// The `shared/specials` bank: the 3D cursor and other markers.
     specials: Bank,
-    units: Vec<Unit>,
+    state: GameState,
     /// The animation groups the units use, by number.
     groups: HashMap<u32, AnimGroup>,
     /// Per unit: the frame it shows standing (index into its group's
@@ -173,9 +173,10 @@ fn load(options: &Options) -> Result<Scene, String> {
     if specials.frame(CURSOR_FRAME).is_none() {
         return Err(format!("{}: no frame {CURSOR_FRAME} (3D cursor)", specials.image.display()));
     }
-    let units = units::load(&options.data_dir, &options.map).map_err(|e| e.to_string())?;
+    let state = GameState::load(&options.data_dir, &options.map).map_err(|e| e.to_string())?;
+    let units = &state.units;
     let mut groups = HashMap::new();
-    for u in &units {
+    for u in units {
         if !groups.contains_key(&u.animation_group) {
             let g = AnimGroup::load(&options.data_dir, u.animation_group).map_err(|e| e.to_string())?;
             groups.insert(u.animation_group, g);
@@ -194,7 +195,7 @@ fn load(options: &Options) -> Result<Scene, String> {
         let sheet = hammer_client::fingerprint::read_indexed_png(&g.image)?;
         atlases.insert(*n, Atlas::build(&sheet, g.transparent_index, &rects));
     }
-    Ok(Scene { map, ts, placements, cut, specials, units, groups, unit_frames, atlases })
+    Ok(Scene { map, ts, placements, cut, specials, state, groups, unit_frames, atlases })
 }
 
 /// Screen position (y down, zoom 1) to Bevy world position (y up).
@@ -246,9 +247,9 @@ fn setup(
         .map(|(i, p)| (draw::order_key(p.square, p.layer.index() as u8), Item::Tile(i)))
         .collect();
     order.extend(
-        (0..scene.units.len())
+        (0..scene.state.units.len())
             .filter(|&i| scene.unit_frames[i].is_some())
-            .map(|i| (draw::order_key(scene.units[i].pos, draw::CHARACTER_SLOT), Item::Unit(i))),
+            .map(|i| (draw::order_key(scene.state.units[i].pos, draw::CHARACTER_SLOT), Item::Unit(i))),
     );
     order.sort_by_key(|(k, _)| *k);
     let step = DEPTH_RANGE / order.len().max(1) as f32;
@@ -285,7 +286,7 @@ fn setup(
                 ));
             }
             Item::Unit(i) => {
-                let u = &scene.units[i];
+                let u = &scene.state.units[i];
                 let g = &scene.groups[&u.animation_group];
                 let f = g.frames[scene.unit_frames[i].expect("filtered")];
                 let [rx, ry, w, h] = scene.atlases[&u.animation_group].rects[&f.rect].map(|v| v as f32);
@@ -305,7 +306,7 @@ fn setup(
         }
     }
     let missing: Vec<&str> =
-        scene.units.iter().zip(&scene.unit_frames).filter(|(_, f)| f.is_none()).map(|(u, _)| u.id.as_str()).collect();
+        scene.state.units.iter().zip(&scene.unit_frames).filter(|(_, f)| f.is_none()).map(|(u, _)| u.id.as_str()).collect();
     if !missing.is_empty() {
         warn!("no standing frame for units {missing:?}");
     }
@@ -401,7 +402,7 @@ fn show_level(
     }
     // Characters above the viewed level are hidden too.
     for (pic, mut vis) in characters {
-        vis.set_if_neq(shown(scene.units[pic.0].pos[2] <= level.0));
+        vis.set_if_neq(shown(scene.state.units[pic.0].pos[2] <= level.0));
     }
 }
 
@@ -454,8 +455,14 @@ fn move_cursor(
     *vis = Visibility::Inherited;
 }
 
-/// "Level n / 7   square x y level" (levels as the player counts them, 1–7).
-fn status_text(level: Res<ViewedLevel>, hover: Res<Hover>, mut text: Single<&mut Text, With<StatusText>>) {
+/// "Level n / 7   square x y level" (levels as the player counts them,
+/// 1–7), the turn, and the unit on the square under the mouse.
+fn status_text(
+    loaded: Res<Loaded>,
+    level: Res<ViewedLevel>,
+    hover: Res<Hover>,
+    mut text: Single<&mut Text, With<StatusText>>,
+) {
     if !level.is_changed() && !hover.is_changed() {
         return;
     }
@@ -464,6 +471,24 @@ fn status_text(level: Res<ViewedLevel>, hover: Res<Hover>, mut text: Single<&mut
         None => String::new(),
     };
     text.0 = format!("Level {} / 7    {square}", level.0 + 1);
+    let Ok(scene) = &loaded.0 else { return };
+    let state = &scene.state;
+    let side = |s: Side| if s == Side::Player { "player" } else { "enemy" };
+    text.0 += &format!("\nTurn {} ({})", state.turn, side(state.active));
+    if let Some(i) = hover.0.and_then(|p| state.unit_at(p)) {
+        let u = &state.units[i];
+        text.0 += &format!(
+            "\n{} {} ({}), {}: AP {}/{}, health {}/{}",
+            u.id,
+            u.name,
+            u.kind,
+            state.side_of(i).map_or("no side", side),
+            u.action_points,
+            u.max_action_points,
+            u.health,
+            u.max_health
+        );
+    }
 }
 
 /// Drag with the right or middle button, or hold the mouse at a window

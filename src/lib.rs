@@ -11,6 +11,7 @@ pub mod draw;
 pub mod fingerprint;
 pub mod map;
 pub mod options;
+pub mod state;
 pub mod text;
 pub mod tileset;
 pub mod units;

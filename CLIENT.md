@@ -348,7 +348,9 @@ had 100 / 50 / 25 % views only (manual).
    Step 2.2 of §4.3 (redrawing a character over nearer floors) is not
    done yet.
 
-Then the rules, following `FEATURES.md` [P1].
+Then the rules, following `FEATURES.md` [P1]. The game state is loaded
+(`src/state.rs`, MODLOG). Selecting units and turns come next; walking
+is left for later (user, 2026-12-12).
 
 ## 6. Places to learn from
 
