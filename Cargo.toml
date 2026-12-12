@@ -1,0 +1,17 @@
+[package]
+name = "hammer_client"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# Pinned to the same Bevy as the map editor (RESEARCH.md §2). Don't
+# upgrade Bevy in the middle of a milestone.
+bevy = "0.20.1"
+
+# Bevy is slow without optimisation; optimise dependencies fully and our
+# own code a little, so debug builds stay quick to rebuild (RESEARCH.md §4).
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
